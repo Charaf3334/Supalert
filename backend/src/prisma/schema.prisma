@@ -1,0 +1,56 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+model monitors {
+	id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+	user_id          String         @db.Uuid
+	name             String
+	url              String
+	interval_minutes Int            @default(5)
+	is_paused        Boolean        @default(false)
+	status           monitor_status @default(PENDING)
+	last_checked_at  DateTime?      @db.Timestamptz(6)
+	next_check_at    DateTime       @default(now()) @db.Timestamptz(6)
+	created_at       DateTime       @default(now()) @db.Timestamptz(6)
+	updated_at       DateTime       @default(now()) @db.Timestamptz(6)
+	users            users          @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+	@@unique([user_id, url])
+	@@index([user_id], map: "monitors_user_index")
+}
+
+model users {
+	id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+	email       String     @unique
+	role        role       @default(USER)
+	firstname   String
+	lastname    String
+	avatar_url  String?
+	provider    providers  @default(GOOGLE)
+	alert_email String?
+	created_at  DateTime   @default(now()) @db.Timestamptz(6)
+	updated_at  DateTime   @default(now()) @db.Timestamptz(6)
+	monitors    monitors[]
+}
+
+enum monitor_status {
+	PENDING
+	UP
+	DOWN
+}
+
+enum providers {
+	GOOGLE
+	GITHUB
+}
+
+enum role {
+	USER
+	ADMIN
+}
