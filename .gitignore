@@ -4,3 +4,4 @@ build/
 *.tsbuildinfo
 frontend/.env
 backend/.env
+.next/
