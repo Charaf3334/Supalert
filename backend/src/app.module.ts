@@ -5,6 +5,7 @@ import { ConfigModule } from '@nestjs/config'
 import { validateEnv } from './config/validate.env'
 import { PrismaModule } from './prisma/prisma.module'
 import { AuthModule } from './modules/auth/auth.module';
+import { BlacklisterModule } from './cache/blacklister.module'
 
 @Module({
 	imports: [
@@ -13,7 +14,8 @@ import { AuthModule } from './modules/auth/auth.module';
 			validate: validateEnv
 		}),
 		PrismaModule,
-		AuthModule
+		AuthModule,
+		BlacklisterModule
 	],
 	controllers: [AppController],
 	providers: [AppService],
