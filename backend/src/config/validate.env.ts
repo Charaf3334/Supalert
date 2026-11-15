@@ -11,6 +11,8 @@ const RequiredVariables = [
 	'GITHUB_CLIENT_SECRET',
 	'GITHUB_CALLBACK_URL',
 	'FRONTEND_URL',
+	'SUPABASE_URL',
+	'SUPABASE_SERVICE_ROLE_KEY',
 ]
 
 export function validateEnv(env: Record<string, unknown>)

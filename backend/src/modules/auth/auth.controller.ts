@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Query, Req, Res, UseGuards } from '@nestjs/common'
+import { Controller, Get, Post, Query, Req, Res, UseGuards, Delete } from '@nestjs/common'
 import { AuthService } from './auth.service'
 import type { Request, Response } from 'express'
 import { AuthGuard } from '../../guards/auth.guard'
@@ -38,5 +38,11 @@ export class AuthController {
 	@UseGuards(AuthGuard)
 	public me(@Req() req: Request, @Res() res: Response) {
 		return this.authService.me(req, res)
+	}
+
+	@Delete('delete-account')
+	@UseGuards(AuthGuard)
+	public deleteAccount(@Req() req: Request, @Res() res: Response) {
+		return this.authService.deleteAccount(req, res)
 	}
 }

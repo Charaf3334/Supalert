@@ -1,13 +1,13 @@
 import Link from "next/link"
 import Logo from "@/components/Logo"
+import { getUser } from "@/lib/auth"
+import UserMenu from "@/components/UserMenu"
+import { links } from "@/lib/links"
 
-const links = [
-	{ label: "Features", href: "#" },
-	{ label: "Pricing", href: "#" },
-	{ label: "Docs", href: "#" },
-]
+export default async function Navbar() {
 
-export default function Navbar() {
+	const user = await getUser()
+
 	return (
 		<header className="sticky top-0 z-50 border-b border-white/10 bg-background/80 backdrop-blur">
 			<nav className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
@@ -27,9 +27,13 @@ export default function Navbar() {
 					</ul>
 				</div>
 				<div className="flex items-center gap-2 text-sm">
-					<Link href="/register" className="rounded-md bg-brand px-3 py-1.5 font-medium text-white transition-colors hover:bg-brand/90">
-						Get started
-					</Link>
+					{user ? (
+						<UserMenu user={user} />
+					) : (
+						<Link href="/register" className="rounded-md bg-brand px-3 py-1.5 font-medium text-white transition-colors hover:bg-brand/90">
+							Get started
+						</Link>
+					)}
 				</div>
 			</nav>
 		</header>

@@ -14,6 +14,14 @@ async function bootstrap() {
 
 	app.use(cookieParser())
 
+	app.enableCors({
+		origin: [
+			env.get<string>('FRONTEND_URL')!, 
+		],
+		methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+		credentials: true,
+	})
+
 	if (env.get<string>('ENV') === 'production')
 	{
 		app.use((req: Request, res: Response, next: NextFunction) => {

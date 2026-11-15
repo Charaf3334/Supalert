@@ -6,6 +6,7 @@ import { ConfigService } from '@nestjs/config'
 import { randomBytes } from 'crypto'
 import * as jwt from 'jsonwebtoken'
 import { BlacklisterService } from '../../cache/blacklister.service'
+import { UploadService } from '../upload/upload.service' 
 
 @Injectable()
 export class AuthService {
@@ -14,7 +15,7 @@ export class AuthService {
 	private jwtSecret: string
 	private jwtExpiring: string
 
-	constructor(private prisma: PrismaService, private env: ConfigService, private blacklister: BlacklisterService) {
+	constructor(private prisma: PrismaService, private env: ConfigService, private blacklister: BlacklisterService, private uploader: UploadService,) {
 		this.googleClient = new OAuth2Client(
 			this.env.get<string>('GOOGLE_CLIENT_ID'),
 			this.env.get<string>('GOOGLE_CLIENT_SECRET'),
@@ -26,6 +27,27 @@ export class AuthService {
 
 	private generateAccessToken(payload: Record<string, string>) {
 		return jwt.sign(payload, this.jwtSecret, {expiresIn: this.jwtExpiring as any})
+	}
+
+	private async findOrCreateUser(data: { email: string, firstname: string, lastname: string, pictureUrl?: string | null, provider: 'GOOGLE' | 'GITHUB'}) {
+		const existing = await this.prisma.users.findUnique({ where: { 
+				email: data.email 
+			} 
+		})
+		if (existing)
+			return existing
+		const avatar_url = data.pictureUrl ? await this.uploader.importFromUrl(data.pictureUrl) : null
+		return this.prisma.users.create({
+			data: {
+				email: data.email,
+				firstname: data.firstname,
+				lastname: data.lastname,
+				avatar_url,
+				provider: data.provider,
+				role: 'USER',
+				alert_email: data.email,
+			},
+		})
 	}
 
 	public google(req: Request, res: Response) {
@@ -62,17 +84,12 @@ export class AuthService {
 			const { email, given_name, family_name, picture } = payload
 			const firstName = given_name ?? email.split('@')[0]
 			const lastName = family_name ?? ''
-			const user = await this.prisma.users.upsert({
-				where: { email },
-				update: {},
-				create: {
-					email,
-					firstname: firstName,
-					lastname: lastName,
-					avatar_url: picture ?? null, // picture should first be uploaded into my uploader then save that link here
-					provider: 'GOOGLE',
-					role: 'USER',
-				},
+			const user = await this.findOrCreateUser({
+				email,
+				firstname: firstName,
+				lastname: lastName,
+				pictureUrl: picture?.replace(/=s\d+(-c)?$/, '=s512-c'),
+				provider: 'GOOGLE',
 			})
 			const accessToken = this.generateAccessToken({ id: user.id, role: user.role })
 			res.cookie('access_token', accessToken, {
@@ -81,8 +98,7 @@ export class AuthService {
 				sameSite: 'lax',
 				maxAge: 7 * 24 * 60 * 60 * 1000,
 			})
-			return res.status(200).json({success: true})
-			// return res.redirect(this.env.get<string>('FRONTEND_URL')!)
+			return res.redirect(this.env.get<string>('FRONTEND_URL')!)
 		}
 		catch
 		{
@@ -144,17 +160,12 @@ export class AuthService {
 				return res.status(401).json({success: false, message: 'Github email is not verified'})
 			const [firstName, ...rest] = (githubUser.name ?? githubUser.login).split(' ')
 			const lastName = rest.join(' ')
-			const user = await this.prisma.users.upsert({
-				where: { email },
-				update: {},
-				create: {
-					email,
-					firstname: firstName,
-					lastname: lastName,
-					avatar_url: githubUser.avatar_url ?? null, // picture should first be uploaded into my uploader then save that link here
-					provider: 'GITHUB',
-					role: 'USER',
-				},
+			const user = await this.findOrCreateUser({
+				email,
+				firstname: firstName,
+				lastname: lastName,
+				pictureUrl: githubUser.avatar_url,
+				provider: 'GITHUB',
 			})
 			const accessToken = this.generateAccessToken({id: user.id, role: user.role})
 			res.cookie('access_token', accessToken, {
@@ -163,8 +174,7 @@ export class AuthService {
 				sameSite: 'lax',
 				maxAge: 7 * 24 * 60 * 60 * 1000,
 			})
-			return res.status(200).json({success: true})
-			// return res.redirect(this.env.get<string>('FRONTEND_URL')!)
+			return res.redirect(this.env.get<string>('FRONTEND_URL')!)
 		}
 		catch
 		{
@@ -194,6 +204,7 @@ export class AuthService {
 					firstname: true,
 					lastname: true,
 					avatar_url: true,
+					email: true
 				}
 			})
 			if (!user)
@@ -203,6 +214,31 @@ export class AuthService {
 		catch
 		{
 			return res.status(500).json({success: false, message: 'An error occurred while trying to fetch your own information'})
+		}
+	}
+
+	public async deleteAccount(req: Request, res: Response) {
+		if (req.user.role === 'ADMIN')
+			return res.status(403).json({success: false, message: 'Not allowed to remove an admin account'})
+		try
+		{
+			const user = await this.prisma.users.findUnique({
+				where: { id: req.user.id },
+				select: { avatar_url: true },
+			})
+			if (!user)
+				return res.status(404).json({success: false, message: 'User not found'})
+			await this.prisma.users.delete({ where: { id: req.user.id } })
+			await this.uploader.removeByUrl(user.avatar_url)
+			const token = req.token
+			if (token && req.user.exp)
+				this.blacklister.add(token, req.user.exp)
+			res.clearCookie('access_token')
+			return res.status(200).json({success: true, message: 'Account deleted successfully'})
+		}
+		catch
+		{
+			return res.status(500).json({success: false, message: 'An error occurred while trying to delete your account'})
 		}
 	}
 }
