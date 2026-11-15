@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
-type Session = "valid" | "invalid" | "unknown"
-
-async function checkSession(token?: string): Promise<Session> {
+async function checkSession(token?: string) {
 	if (!token)
 		return "invalid"
 	try

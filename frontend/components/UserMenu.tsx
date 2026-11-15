@@ -62,7 +62,7 @@ export default function UserMenu({ user }: { user: User }) {
 			</button>
 			{open && (
 				<div className="absolute right-0 top-full mt-2 w-56 rounded-lg border border-white/10 bg-background p-1 shadow-lg">
-					<p className="border-b border-white/10 px-3 py-2 text-sm text-neutral-400">
+					<p className="truncate border-b border-white/10 px-3 py-2 text-sm text-neutral-400">
 						{user.email}
 					</p>
 					<div className="border-b border-white/10 py-1 md:hidden">

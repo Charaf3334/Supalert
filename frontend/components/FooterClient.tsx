@@ -10,6 +10,7 @@ import Input from "@/components/Input"
 import { usePathname } from "next/navigation"
 
 const currentYear = new Date().getFullYear()
+const MaxMessage = 2000
 
 export default function FooterClient({ userEmail }: { userEmail: string | null }) {
 	const pathname = usePathname()
@@ -32,6 +33,11 @@ export default function FooterClient({ userEmail }: { userEmail: string | null }
 		if (message.trim() === "")
 		{
 			setMessageError("Please send us a valid message")
+			return
+		}
+		if (message.length > MaxMessage)
+		{
+			setMessageError(`Message must be ${MaxMessage} characters or less`)
 			return
 		}
 		setSending(true)
@@ -88,12 +94,16 @@ export default function FooterClient({ userEmail }: { userEmail: string | null }
 						rows={3}
 						placeholder="How can we help?"
 						value={message}
+						maxLength={MaxMessage}
 						onChange={(e) => {
-							setMessage(e.target.value)
+							setMessage(e.target.value.slice(0, MaxMessage))
 							setMessageError("")
 						}}
 						error={messageError}
 					/>
+					<p className={`text-right text-xs ${message.length >= MaxMessage ? "text-red-400" : "text-neutral-500"}`}>
+						{message.length}/{MaxMessage}
+					</p>
 					<button type="submit" disabled={sending} className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-brand px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-brand/90 disabled:opacity-50">
 						{sending ? "Sending..." : "Send"}
 						<IconSend size={16} stroke={1.5} />
