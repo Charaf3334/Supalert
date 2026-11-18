@@ -1,3 +1,18 @@
+import { Suspense } from "react"
+import { getUser } from "@/lib/auth"
+import Dashboard from "@/components/Dashboard"
+
+async function Content() {
+	const user = await getUser()
+	if (!user)
+		return null
+	return <Dashboard user={user} />
+}
+
 export default function page() {
-	return <main className="flex-1 p-4">Dashboard</main>
+	return (
+		<Suspense>
+			<Content />
+		</Suspense>
+	)
 }

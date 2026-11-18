@@ -1,6 +1,7 @@
 import Link from "next/link"
 import Animate from "@/components/Animate"
 import TocProgress from "@/components/TocProgress"
+import { FiInfo } from "react-icons/fi"
 
 export const metadata = {
 	title: "Supalert | Documentation",
@@ -146,7 +147,10 @@ export default function page() {
 							<li>Your uploaded profile picture</li>
 						</ul>
 						<Callout>
-							<strong className="mr-1 font-bold">ⓘ</strong> Deleting an account cannot be undone.
+							<strong className="mr-1 font-bold">
+								<FiInfo className="inline-block" aria-hidden="true" />
+							</strong>{" "}
+							Deleting an account cannot be undone.
 						</Callout>
 					</Section>
 					<Section id="support" title="Need help?">
