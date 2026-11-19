@@ -6,6 +6,7 @@ import { validateEnv } from './config/validate.env'
 import { PrismaModule } from './prisma/prisma.module'
 import { AuthModule } from './modules/auth/auth.module';
 import { BlacklisterModule } from './cache/blacklister.module'
+import { ServicesModule } from './modules/services/services.module';
 
 @Module({
 	imports: [
@@ -15,7 +16,8 @@ import { BlacklisterModule } from './cache/blacklister.module'
 		}),
 		PrismaModule,
 		AuthModule,
-		BlacklisterModule
+		BlacklisterModule,
+		ServicesModule
 	],
 	controllers: [AppController],
 	providers: [AppService],

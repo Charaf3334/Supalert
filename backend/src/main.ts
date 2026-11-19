@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config'
 import { Request, Response, NextFunction } from 'express'
 import { getClientIp } from './config/client.ip'
 import cookieParser from 'cookie-parser'
+import { ValidationPipe } from '@nestjs/common'
 
 async function bootstrap() {
 	const app = await NestFactory.create<NestExpressApplication>(AppModule)
@@ -13,6 +14,12 @@ async function bootstrap() {
 	const port = env.get<number>('PORT')!
 
 	app.use(cookieParser())
+
+	app.useGlobalPipes(new ValidationPipe({
+		whitelist: true,
+		forbidNonWhitelisted: true,
+		transform: true
+	}))
 
 	app.enableCors({
 		origin: [
