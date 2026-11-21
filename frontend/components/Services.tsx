@@ -1,10 +1,11 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 import gsap from "gsap"
 import { useGSAP } from "@gsap/react"
-import { IconClock, IconPencil, IconPlus, IconX } from "@tabler/icons-react"
+import { IconClock, IconPencil, IconPlus, IconX, IconTrash } from "@tabler/icons-react"
 import Input from "@/components/Input"
 import { User } from "@/lib/auth"
 import ServicesSkeleton from "./ServicesSkeleton"
@@ -22,19 +23,29 @@ interface Service
 	last_checked_at: string | null
 }
 
-const status_styles = {
-	PENDING: "border-neutral-500/30 bg-neutral-500/10 text-neutral-400",
-	UP: "border-green-500/30 bg-green-500/10 text-green-500",
-	DOWN: "border-red-500/30 bg-red-500/10 text-red-500",
-	PAUSED: "border-yellow-500/30 bg-yellow-500/10 text-yellow-500",
+interface CachedPage
+{
+	services: Service[]
+	total_pages: number
 }
 
-const status_dots = {
-	PENDING: "bg-neutral-500",
-	UP: "bg-green-500",
-	DOWN: "bg-red-500",
-	PAUSED: "bg-yellow-500",
+const status_text = {
+	PENDING: "text-neutral-400",
+	UP: "text-green-500",
+	DOWN: "text-red-500",
+	PAUSED: "text-yellow-500",
 }
+
+const status_labels = {
+	PENDING: "Checking",
+	UP: "Operational",
+	DOWN: "Down",
+	PAUSED: "Paused",
+}
+
+const filter_labels = { ALL: "All", ...status_labels }
+
+const getBadge = (service: Service) => service.is_paused ? "PAUSED" : service.status
 
 const timeAgo = (date: string | null) => {
 	if (!date)
@@ -55,7 +66,7 @@ const isValidInterval = (value: string) => {
 	if (!/^\d+$/.test(value))
 		return false
 	const n = Number(value)
-	return n >= 1 && n <= 1400
+	return n >= 1 && n <= 1440
 }
 
 const isValidUrl = (value: string) => {
@@ -70,7 +81,28 @@ const isValidUrl = (value: string) => {
 	}
 }
 
+const isPrivateHost = (value: string) => {
+	const host = new URL(value).hostname.toLowerCase().replace(/^\[|\]$/g, "")
+	if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal"))
+		return true
+	if (host.includes(":"))
+		return host === "::" || host === "::1" || host.startsWith("::ffff:") || host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80")
+	const parts = host.split(".").map(Number)
+	if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n)))
+		return false
+	const [a, b] = parts
+	return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)
+}
+
 const Services = ({ user }: { user: User }) => {
+	const router = useRouter()
+	const pathname = usePathname()
+	const searchParams = useSearchParams()
+	const rawPage = parseInt(searchParams.get("page") ?? "", 10)
+	const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1
+	const rawFilter = searchParams.get("status") ?? "ALL"
+	const filter = (rawFilter in filter_labels ? rawFilter : "ALL") as keyof typeof filter_labels
+
 	const ref = useRef<HTMLDivElement>(null)
 	const [services, setServices] = useState<Service[]>([])
 	const [loading, setLoading] = useState<boolean>(true)
@@ -84,6 +116,25 @@ const Services = ({ user }: { user: User }) => {
 	const [nameError, setNameError] = useState<string>("")
 	const [urlError, setUrlError] = useState<string>("")
 	const [intervalError, setIntervalError] = useState<string>("")
+	const [deleteTarget, setDeleteTarget] = useState<Service | null>(null)
+	const [removing, setRemoving] = useState<boolean>(false)
+	const [, setTick] = useState<number>(0)
+	const [totalPages, setTotalPages] = useState<number>(1)
+	const [refresh, setRefresh] = useState<number>(0)
+	const cache = useRef<Record<string, CachedPage>>({})
+
+	const buildUrl = (nextPage: number, nextFilter: keyof(typeof filter_labels)) => {
+		const params = new URLSearchParams(searchParams.toString())
+		if (nextFilter !== "ALL")
+			params.set("status", nextFilter)
+		else
+			params.delete("status")
+		if (nextPage > 1)
+			params.set("page", String(nextPage))
+		else
+			params.delete("page")
+		return `${pathname}?${params.toString()}`
+	}
 
 	useGSAP(() => {
 		const mm = gsap.matchMedia()
@@ -102,40 +153,80 @@ const Services = ({ user }: { user: User }) => {
 	}, { scope: ref, dependencies: [loading] })
 
 	useGSAP(() => {
-		if (!modalOpen)
+		if (!modalOpen && !deleteTarget)
 			return
 		const mm = gsap.matchMedia()
 		mm.add("(prefers-reduced-motion: no-preference)", () => {
 			gsap.from("[data-overlay]", { opacity: 0, duration: 0.2, ease: "power1.out" })
 			gsap.from("[data-panel]", { y: 12, scale: 0.97, opacity: 0, duration: 0.3, ease: "power3.out" })
 		})
-	}, { scope: ref, dependencies: [modalOpen] })
+	}, { scope: ref, dependencies: [modalOpen, deleteTarget] })
 
 	useEffect(() => {
+		const key = `${filter}:${page}`
+		const cached = cache.current[key]
+		if (cached)
+		{
+			setServices(cached.services)
+			setTotalPages(cached.total_pages)
+			setLoading(false)
+			return
+		}
+		let active = true
 		const fetchServices = async () => {
+			setLoading(true)
 			try
 			{
-				const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/services`, {
+				const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/services?page=${page}${filter !== "ALL" ? `&status=${filter}` : ""}`, {
 					credentials: "include",
 				})
 				const data = await res.json()
+				if (!active)
+					return
 				if (!res.ok)
 				{
 					toast.error(data.message)
 					return
 				}
+				if (page > data.total_pages)
+				{
+					router.replace(buildUrl(data.total_pages, filter), { scroll: false })
+					return
+				}
+				cache.current[key] = { services: data.services, total_pages: data.total_pages }
 				setServices(data.services)
+				setTotalPages(data.total_pages)
 			}
 			catch
 			{
-				toast.error("Could not load your services, try again later.")
+				if (active)
+					toast.error("Could not load your services, try again later.")
 			}
 			finally
 			{
-				setLoading(false)
+				if (active)
+					setLoading(false)
 			}
 		}
 		fetchServices()
+		return () => { active = false }
+	}, [page, filter, refresh])
+
+	useEffect(() => {
+		const source = new EventSource(`${process.env.NEXT_PUBLIC_BACKEND_URL}/services/stream`, { withCredentials: true })
+		source.onmessage = (e) => {
+			const update = JSON.parse(e.data)
+			const apply = (list: Service[]) => list.map((s) => (s.id === update.id ? { ...s, status: update.status, last_checked_at: update.last_checked_at } : s))
+			for (const key of Object.keys(cache.current))
+				cache.current[key] = { ...cache.current[key], services: apply(cache.current[key].services) }
+			setServices(apply)
+		}
+		return () => source.close()
+	}, [])
+
+	useEffect(() => {
+		const id = window.setInterval(() => setTick((t) => t + 1), 30_000)
+		return () => window.clearInterval(id)
 	}, [])
 
 	useEffect(() => {
@@ -193,9 +284,14 @@ const Services = ({ user }: { user: User }) => {
 			setUrlError("Please enter a valid URL to monitor")
 			hasError = true
 		}
+		else if (isPrivateHost(url))
+		{
+			setUrlError("This URL points to a private or internal address")
+			hasError = true
+		}
 		if (interval && !isValidInterval(interval))
 		{
-			setIntervalError("Please enter a number of minutes between 1 and 1400")
+			setIntervalError("Please enter a number of minutes between 1 and 1440")
 			hasError = true
 		}
 		if (hasError)
@@ -220,15 +316,14 @@ const Services = ({ user }: { user: User }) => {
 				toast.error(data.message)
 				return
 			}
+			toast.success(data.message)
+			cache.current = {}
 			if (editing)
-			{
-				toast.success("Service updated.")
-				setServices((prev) => prev.map((s) => (s.id === data.service.id ? data.service : s)))
-			}
+				setRefresh((r) => r + 1)
 			else
 			{
-				toast.success("Service added.")
-				setServices((prev) => [data.service, ...prev])
+				router.push(buildUrl(1, "ALL"), { scroll: false })
+				setRefresh((r) => r + 1)
 			}
 			setModalOpen(false)
 			resetForm()
@@ -240,6 +335,37 @@ const Services = ({ user }: { user: User }) => {
 		finally
 		{
 			setSaving(false)
+		}
+	}
+
+	const deleteService = async () => {
+		if (!deleteTarget)
+			return
+		setRemoving(true)
+		try
+		{
+			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/services/${deleteTarget.id}`, {
+				method: "DELETE",
+				credentials: "include",
+			})
+			const data = await res.json()
+			if (!res.ok)
+			{
+				toast.error(data.message)
+				return
+			}
+			toast.success(data.message)
+			cache.current = {}
+			setRefresh((r) => r + 1)
+			setDeleteTarget(null)
+		}
+		catch
+		{
+			toast.error("An error occurred, try again later.")
+		}
+		finally
+		{
+			setRemoving(false)
 		}
 	}
 
@@ -257,26 +383,39 @@ const Services = ({ user }: { user: User }) => {
 					Add service
 				</button>
 			</div>
+			<div data-services className="flex flex-wrap gap-2">
+				{(Object.keys(filter_labels) as (keyof typeof filter_labels)[]).map((key) => (
+					<button key={key} onClick={() => router.push(buildUrl(1, key), { scroll: false })} className={`cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${filter === key ? "border-white/30 bg-white/10 text-white" : "border-white/10 text-neutral-400 hover:bg-white/5 hover:text-white"}`}>
+						{filter_labels[key]}
+					</button>
+				))}
+			</div>
 			{loading ? (
 				<ServicesSkeleton />
 			) : services.length === 0 ? (
 				<div data-card className="rounded-lg border border-dashed border-white/10 px-6 py-12 text-center">
-					<p className="text-sm text-white">No services yet</p>
-					<p className="mt-1 text-sm text-neutral-400">Add your first service and we will alert you when it goes down.</p>
+					{filter === "ALL" ? (
+						<>
+							<p className="text-sm text-white">No services yet</p>
+							<p className="mt-1 text-sm text-neutral-400">Add your first service and we will alert you when it goes down.</p>
+						</>
+					) : (
+						<>
+							<p className="text-sm text-white">No matching services</p>
+							<p className="mt-1 text-sm text-neutral-400">None of your services match this filter.</p>
+						</>
+					)}
 				</div>
 			) : (
 				<ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 					{services.map((service) => {
-						const badge = service.is_paused ? "PAUSED" : service.status
+						const badge = getBadge(service)
 						return (
 							<li key={service.id} data-card className="flex flex-col overflow-hidden rounded-lg border border-white/10 bg-white/2 transition-colors hover:border-white/20">
 								<div className="flex-1 space-y-2 px-5 py-5">
 									<div className="flex items-center justify-between gap-3">
 										<p className="truncate text-sm font-medium text-white">{service.name}</p>
-										<span className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${status_styles[badge]}`}>
-											<span className={`size-1.5 rounded-full ${status_dots[badge]}`} />
-											{badge}
-										</span>
+										<span className={`shrink-0 text-xs font-medium ${status_text[badge]}`}>{status_labels[badge]}</span>
 									</div>
 									<a href={service.url} target="_blank" rel="noopener noreferrer" className="inline-block max-w-full truncate align-top text-sm text-neutral-400 transition-colors hover:text-white hover:underline">
 										{service.url}
@@ -290,14 +429,30 @@ const Services = ({ user }: { user: User }) => {
 										</span>
 										<span className="truncate">{timeAgo(service.last_checked_at)}</span>
 									</div>
-									<button onClick={() => openEdit(service)} aria-label={`Edit ${service.name}`} className="shrink-0 cursor-pointer rounded-md p-1.5 text-neutral-400 transition-colors hover:bg-white/5 hover:text-white">
-										<IconPencil size={16} stroke={1.5} />
-									</button>
+									<div className="flex shrink-0 items-center gap-1">
+										<button onClick={() => openEdit(service)} aria-label={`Edit ${service.name}`} className="shrink-0 cursor-pointer rounded-md p-1.5 text-neutral-400 transition-colors hover:bg-white/5 hover:text-white">
+											<IconPencil size={16} stroke={1.5} />
+										</button>
+										<button onClick={() => setDeleteTarget(service)} aria-label={`Delete ${service.name}`} className="shrink-0 cursor-pointer rounded-md p-1.5 text-neutral-400 transition-colors hover:bg-red-500/10 hover:text-red-500">
+											<IconTrash size={16} stroke={1.5} />
+										</button>
+									</div>
 								</div>
 							</li>
 						)
 					})}
 				</ul>
+			)}
+			{totalPages > 1 && (
+				<div className="flex items-center justify-center gap-3">
+					<button onClick={() => router.push(buildUrl(page - 1, filter), { scroll: false })} disabled={page === 1 || loading} className="cursor-pointer rounded-md border border-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40">
+						Previous
+					</button>
+					<span className="text-sm text-neutral-400">Page {page} of {totalPages}</span>
+					<button onClick={() => router.push(buildUrl(page + 1, filter), { scroll: false })} disabled={page === totalPages || loading} className="cursor-pointer rounded-md border border-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40">
+						Next
+					</button>
+				</div>
 			)}
 			{modalOpen && (
 				<div data-overlay onClick={closeModal} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
@@ -336,6 +491,24 @@ const Services = ({ user }: { user: User }) => {
 							</button>
 							<button onClick={saveService} disabled={saving || !hasChanges} className="cursor-pointer rounded-md bg-brand-light px-4 py-2 text-sm font-medium text-black transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
 								{saving ? "Saving..." : editing ? "Save changes" : "Add service"}
+							</button>
+						</div>
+					</div>
+				</div>
+			)}
+			{deleteTarget && (
+				<div data-overlay onClick={() => !removing && setDeleteTarget(null)} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+					<div data-panel onClick={(e) => e.stopPropagation()} className="w-full max-w-md overflow-hidden rounded-lg border border-white/10 bg-background">
+						<div className="space-y-2 px-6 py-6">
+							<h2 className="text-sm font-medium text-white">Delete service</h2>
+							<p className="text-sm text-neutral-400">Are you sure you want to delete <span className="text-white">{deleteTarget.name}</span>? We will stop monitoring it and this cannot be undone.</p>
+						</div>
+						<div className="flex justify-end gap-2 border-t border-white/10 bg-white/2 px-6 py-3">
+							<button onClick={() => setDeleteTarget(null)} disabled={removing} className="cursor-pointer rounded-md border border-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40">
+								Cancel
+							</button>
+							<button onClick={deleteService} disabled={removing} className="cursor-pointer rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
+								{removing ? "Deleting..." : "Delete"}
 							</button>
 						</div>
 					</div>

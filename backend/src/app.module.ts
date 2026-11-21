@@ -7,6 +7,8 @@ import { PrismaModule } from './prisma/prisma.module'
 import { AuthModule } from './modules/auth/auth.module';
 import { BlacklisterModule } from './cache/blacklister.module'
 import { ServicesModule } from './modules/services/services.module';
+import { ScheduleModule } from '@nestjs/schedule'
+import { MonitoringModule } from './monitoring/monitoring.module'
 
 @Module({
 	imports: [
@@ -14,10 +16,12 @@ import { ServicesModule } from './modules/services/services.module';
 			isGlobal: true,
 			validate: validateEnv
 		}),
+		ScheduleModule.forRoot(),
 		PrismaModule,
 		AuthModule,
 		BlacklisterModule,
-		ServicesModule
+		ServicesModule,
+		MonitoringModule
 	],
 	controllers: [AppController],
 	providers: [AppService],

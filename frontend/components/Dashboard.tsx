@@ -1,11 +1,12 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 import { IconActivity, IconSettings } from "@tabler/icons-react"
 import type { User } from "@/lib/auth"
 import Settings from "./Settings"
 import Services from "./Services"
+import ServicesSkeleton from "./ServicesSkeleton"
 
 type sidebar_keys = "services" | "settings"
 
@@ -35,7 +36,9 @@ const Dashboard = ({ user }: { user: User }) => {
 	const selectTab = (key: sidebar_keys) => {
 		setSelectedTab(key)
 		setMountedTabs((prev) => (prev.includes(key) ? prev : [...prev, key]))
-		window.history.replaceState(null, "", `${pathname}?tab=${key}`)
+		const params = new URLSearchParams(searchParams.toString())
+		params.set("tab", key)
+		window.history.replaceState(null, "", `${pathname}?${params.toString()}`)
 	}
 
 	return (
@@ -53,7 +56,9 @@ const Dashboard = ({ user }: { user: User }) => {
 			<main className="w-full flex-1 p-6 pb-24 md:p-10">
 				{mountedTabs.includes("services") && (
 					<div className={selectedTab === "services" ? "block" : "hidden"}>
-						<Services user={user}/>
+						<Suspense fallback={<ServicesSkeleton />}>
+							<Services user={user} />
+						</Suspense>
 					</div>
 				)}
 				{mountedTabs.includes("settings") && (

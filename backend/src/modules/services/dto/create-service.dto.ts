@@ -1,7 +1,17 @@
-import { IsInt, IsNotEmpty, IsOptional, IsString, IsUrl, Max, MaxLength, Min } from 'class-validator'
+import { IsInt, IsNotEmpty, IsOptional, IsString, IsUrl, Max, MaxLength, Min, Validate, ValidatorConstraint } from 'class-validator'
+import type { ValidatorConstraintInterface } from 'class-validator'
 import { Transform } from 'class-transformer'
+import { isBlockedUrl } from '../../../utils/blocked_url'
 
 const trim = ({ value }: { value: unknown }) => typeof(value) === 'string' ? value.trim() : value
+
+@ValidatorConstraint({ name: 'isPublicUrl', async: true })
+class IsPublicUrl implements ValidatorConstraintInterface
+{
+	async validate(value: unknown) {
+		return typeof(value) === 'string' && !(await isBlockedUrl(value))
+	}
+}
 
 export class CreateServiceDto
 {
@@ -14,6 +24,7 @@ export class CreateServiceDto
 	@Transform(trim)
 	@IsUrl({ protocols: ['http', 'https'], require_protocol: true }, { message: 'Enter a valid URL starting with http:// or https://' })
 	@MaxLength(2048, { message: 'URL is too long' })
+	@Validate(IsPublicUrl, { message: 'This URL points to a private or internal address' })
 	url: string
 
 	@IsOptional()

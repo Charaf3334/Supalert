@@ -12,18 +12,30 @@ export class ServicesService {
     public async myServices(req: Request, res: Response) {
         if (req.user.role !== 'USER')
             return res.status(401).json({success: false, message: 'Only users are authorized to view their monitored services'})
+        const limit = 9
+        const parsed = parseInt(req.query.page as string, 10)
+        const page = Number.isInteger(parsed) && parsed > 0 ? parsed : 1
+        const status = req.query.status as string
+        const where = {
+            user_id: req.user.id,
+            ...(status === 'PAUSED' ? { is_paused: true } : {}),
+            ...(['PENDING', 'UP', 'DOWN'].includes(status) ? { is_paused: false, status: status as 'PENDING' | 'UP' | 'DOWN' } : {}),
+        }
         try
         {
-            const services = await this.prisma.monitors.findMany({
-                where: {
-                    user_id: req.user.id
-                },
-                orderBy: [
-                    { created_at: 'desc' },
-                    { id: 'desc' }
-                ],
-            })
-            return res.status(200).json({success: true, services})
+            const [services, total] = await this.prisma.$transaction([
+                this.prisma.monitors.findMany({
+                    where,
+                    orderBy: [
+                        { created_at: 'desc' },
+                        { id: 'desc' }
+                    ],
+                    skip: (page - 1) * limit,
+                    take: limit,
+                }),
+                this.prisma.monitors.count({ where }),
+            ])
+            return res.status(200).json({success: true, services, page, total_pages: Math.max(1, Math.ceil(total / limit))})
         }
         catch
         {
@@ -32,6 +44,8 @@ export class ServicesService {
     }
 
     public async createService(req: Request, res: Response, body: CreateServiceDto) {
+        if (req.user.role !== 'USER')
+            return res.status(401).json({success: false, message: 'Only users are authorized to create a service'})
         try
         {
             const monitor = await this.prisma.monitors.create({
@@ -42,7 +56,7 @@ export class ServicesService {
                     interval_minutes: body.interval_minutes,
                 },
             })
-            return res.status(201).json({success: true, message: 'Service created successfully', service: monitor})
+            return res.status(201).json({success: true, message: `Service ${monitor.name} created successfully`, service: monitor})
         }
         catch (error: any)
         {
@@ -53,6 +67,8 @@ export class ServicesService {
     }
 
     public async updateService(req: Request, res: Response, id: string, body: UpdateServiceDto) {
+        if (req.user.role !== 'USER')
+            return res.status(401).json({success: false, message: 'Only users are authorized to update a service'})
         try
         {
             const current = await this.prisma.monitors.findFirst({
@@ -76,13 +92,37 @@ export class ServicesService {
                     next_check_at: urlChanged ? new Date() : undefined,
                 },
             })
-            return res.status(200).json({success: true, message: 'Service updated successfully', service: monitor})
+            return res.status(200).json({success: true, message: `Service ${monitor.name} updated successfully`, service: monitor})
         }
         catch (error: any)
         {
             if (error.code === 'P2002')
                 return res.status(409).json({success: false, message: 'You are already monitoring this URL'})
             return res.status(500).json({success: false, message: 'An error occurred while updating the service'})
+        }
+    }
+
+    public async deleteService(req: Request, res: Response, id: string) {
+        try
+        {
+            const service = await this.prisma.monitors.findFirst({
+                where: {
+                    id,
+                    user_id: req.user.id
+                },
+            })
+            if (!service)
+                return res.status(404).json({success: false, message: 'Service not found'})
+            await this.prisma.monitors.delete({
+                where: { 
+                    id 
+                }
+            })
+            return res.status(200).json({success: true, message: `Service ${service.name} deleted successfully`})
+        }
+        catch
+        {
+            return res.status(500).json({success: false, message: 'An error occurred while deleting the service'})
         }
     }
 }

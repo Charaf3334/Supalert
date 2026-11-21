@@ -7,6 +7,7 @@ import { randomBytes } from 'crypto'
 import * as jwt from 'jsonwebtoken'
 import { BlacklisterService } from '../../cache/blacklister.service'
 import { UploadService } from '../upload/upload.service' 
+import { AlertEmailDto } from './dto/alert-email.dto'
 
 @Injectable()
 export class AuthService {
@@ -239,6 +240,35 @@ export class AuthService {
 		catch
 		{
 			return res.status(500).json({success: false, message: 'An error occurred while trying to delete your account'})
+		}
+	}
+
+	public async setAlertEmail(req: Request, res: Response, body: AlertEmailDto) {
+		if (req.user.role === 'ADMIN')
+			return res.status(403).json({success: false, message: 'Not allowed to remove an admin account'})
+		try
+		{
+			const { email } = body
+			const user = await this.prisma.users.findUnique({
+				where: {
+					id: req.user.id
+				}
+			})
+			if (!user)
+				return res.status(404).json({success: false, message: 'User not found'})
+			await this.prisma.users.update({
+				where: {
+					id: req.user.id
+				},
+				data: {
+					alert_email: email
+				}
+			})
+			return res.status(200).json({success: true, message: 'New alerting email is set successfully'})
+		}
+		catch
+		{
+			return res.status(500).json({success: false, message: 'An error occurred while trying to update your alert email'})
 		}
 	}
 }

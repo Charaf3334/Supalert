@@ -1,7 +1,8 @@
-import { Controller, Get, Post, Query, Req, Res, UseGuards, Delete } from '@nestjs/common'
+import { Controller, Get, Post, Req, Res, UseGuards, Delete, Patch, Body } from '@nestjs/common'
 import { AuthService } from './auth.service'
 import type { Request, Response } from 'express'
 import { AuthGuard } from '../../guards/auth.guard'
+import { AlertEmailDto } from './dto/alert-email.dto'
 
 @Controller('auth')
 export class AuthController {
@@ -44,5 +45,11 @@ export class AuthController {
 	@UseGuards(AuthGuard)
 	public deleteAccount(@Req() req: Request, @Res() res: Response) {
 		return this.authService.deleteAccount(req, res)
+	}
+
+	@Patch('alert-email')
+	@UseGuards(AuthGuard)
+	public setAlertEmail(@Req() req: Request, @Res() res: Response, @Body() body: AlertEmailDto) {
+		return this.authService.setAlertEmail(req, res, body)
 	}
 }
