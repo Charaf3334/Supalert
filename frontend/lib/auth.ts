@@ -9,6 +9,7 @@ export interface User
 	lastname: string
 	avatar_url: string | null
 	email: string
+	alert_email: string
 }
 
 export const getUser = cache(async () => {

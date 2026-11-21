@@ -205,7 +205,8 @@ export class AuthService {
 					firstname: true,
 					lastname: true,
 					avatar_url: true,
-					email: true
+					email: true,
+					alert_email: true
 				}
 			})
 			if (!user)
