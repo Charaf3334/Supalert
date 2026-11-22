@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { IconActivity, IconLink, IconMail, IconWorld } from "@tabler/icons-react"
+import { IconActivity, IconArrowRight, IconLink, IconMail, IconWorld } from "@tabler/icons-react"
 import CallToActionButton from "@/components/CallToActionButton"
 import { Suspense } from "react"
 import CallToActionSection from "@/components/CallToActionSection"
@@ -103,6 +103,12 @@ export default function page() {
 							<p className="mt-2 text-sm text-neutral-400">{step.text}</p>
 						</div>
 					))}
+				</div>
+				<div data-reveal className="mt-6 flex justify-center">
+					<Link href="/features" className="group inline-flex items-center gap-1.5 text-sm text-brand-light transition-opacity hover:opacity-80">
+						Explore all features
+						<IconArrowRight size={16} stroke={1.5} className="transition-transform duration-200 group-hover:translate-x-0.5" />
+					</Link>
 				</div>
 			</section>
 			<section className="grid items-center gap-10 border-t border-white/10 py-24 md:grid-cols-2">

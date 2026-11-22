@@ -133,6 +133,7 @@ const Services = ({ user }: { user: User }) => {
 	const [refresh, setRefresh] = useState<number>(0)
 	const cache = useRef<Record<string, CachedPage>>({})
 	const [faviconVersions, setFaviconVersions] = useState<Record<string, number>>({})
+	const closing = useRef<boolean>(false)
 
 	const buildUrl = (nextPage: number, nextFilter: keyof(typeof filter_labels)) => {
 		const params = new URLSearchParams(searchParams.toString())
@@ -280,11 +281,43 @@ const Services = ({ user }: { user: User }) => {
 		setIntervalError("")
 	}
 
+	const animateOut = (onDone: () => void) => {
+		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+		{
+			onDone()
+			return
+		}
+		const q = gsap.utils.selector(ref)
+		gsap.timeline({ onComplete: onDone })
+			.to(q("[data-overlay]"), { opacity: 0, duration: 0.2, ease: "power1.in" }, 0)
+			.to(q("[data-panel]"), { y: 12, scale: 0.97, opacity: 0, duration: 0.2, ease: "power3.in" }, 0)
+	}
+
+	const hideModal = () => {
+		if (closing.current)
+			return
+		closing.current = true
+		animateOut(() => {
+			closing.current = false
+			setModalOpen(false)
+			resetForm()
+		})
+	}
+
 	const closeModal = () => {
 		if (saving)
 			return
-		setModalOpen(false)
-		resetForm()
+		hideModal()
+	}
+
+	const hideDelete = () => {
+		if (closing.current)
+			return
+		closing.current = true
+		animateOut(() => {
+			closing.current = false
+			setDeleteTarget(null)
+		})
 	}
 
 	const openEdit = (service: Service) => {
@@ -297,6 +330,8 @@ const Services = ({ user }: { user: User }) => {
 	}
 
 	const saveService = async () => {
+		if (closing.current)
+			return
 		let hasError = false
 		if (!name.trim())
 		{
@@ -354,8 +389,7 @@ const Services = ({ user }: { user: User }) => {
 				navigate(1, "ALL")
 				setRefresh((r) => r + 1)
 			}
-			setModalOpen(false)
-			resetForm()
+			hideModal()
 		}
 		catch
 		{
@@ -368,7 +402,7 @@ const Services = ({ user }: { user: User }) => {
 	}
 
 	const deleteService = async () => {
-		if (!deleteTarget)
+		if (!deleteTarget || closing.current)
 			return
 		setRemoving(true)
 		try
@@ -386,7 +420,7 @@ const Services = ({ user }: { user: User }) => {
 			toast.success(data.message)
 			cache.current = {}
 			setRefresh((r) => r + 1)
-			setDeleteTarget(null)
+			hideDelete()
 		}
 		catch
 		{
@@ -530,14 +564,14 @@ const Services = ({ user }: { user: User }) => {
 				</div>
 			)}
 			{deleteTarget && (
-				<div data-overlay onClick={() => !removing && setDeleteTarget(null)} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+				<div data-overlay onClick={() => !removing && hideDelete()} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
 					<div data-panel onClick={(e) => e.stopPropagation()} className="w-full max-w-md overflow-hidden rounded-lg border border-white/10 bg-background">
 						<div className="space-y-2 px-6 py-6">
 							<h2 className="text-sm font-medium text-white">Delete service</h2>
 							<p className="text-sm text-neutral-400">Are you sure you want to delete <span className="text-white">{deleteTarget.name}</span>? We will stop monitoring it and this cannot be undone.</p>
 						</div>
 						<div className="flex justify-end gap-2 border-t border-white/10 bg-white/2 px-6 py-3">
-							<button onClick={() => setDeleteTarget(null)} disabled={removing} className="cursor-pointer rounded-md border border-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40">
+							<button onClick={hideDelete} disabled={removing} className="cursor-pointer rounded-md border border-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40">
 								Cancel
 							</button>
 							<button onClick={deleteService} disabled={removing} className="cursor-pointer rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">

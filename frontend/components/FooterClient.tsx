@@ -4,7 +4,6 @@ import React, { useState } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
 import { IconSend } from "@tabler/icons-react"
-import { FaLinkedin } from "react-icons/fa"
 import Logo from "@/components/Logo"
 import Input from "@/components/Input"
 import { usePathname } from "next/navigation"
@@ -117,9 +116,6 @@ export default function FooterClient({ userEmail }: { userEmail: string | null }
 						<span>© {currentYear} Supalert</span>
 					</div>
 					<div className="flex items-center gap-6">
-						<Link href="https://www.linkedin.com/company/supalert" target="_blank" rel="noopener noreferrer" aria-label="Supalert on LinkedIn" className="text-neutral-500 transition-colors hover:text-white">
-							<FaLinkedin size={15} />
-						</Link>
 						<Link href="/privacy" className="transition-colors hover:text-white">
 							Privacy Policy
 						</Link>

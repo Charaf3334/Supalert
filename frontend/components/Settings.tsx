@@ -45,6 +45,7 @@ const Settings = ({ user }: { user: User }) => {
 	const [croppedArea, setCroppedArea] = useState<Area | null>(null)
 	const [removing, setRemoving] = useState<boolean>(false)
 	const [removeModalOpen, setRemoveModalOpen] = useState<boolean>(false)
+	const closing = useRef<boolean>(false)
 
 	const avatarSrc = preview || user.avatar_url
 
@@ -90,17 +91,63 @@ const Settings = ({ user }: { user: User }) => {
 			return
 		const onKeyDown = (e: KeyboardEvent) => {
 			if (e.key === "Escape" && !removing)
-				setRemoveModalOpen(false)
+				hideRemove()
 		}
 		window.addEventListener("keydown", onKeyDown)
 		return () => window.removeEventListener("keydown", onKeyDown)
 	}, [removeModalOpen, removing])
 
+	const animateOut = (onDone: () => void) => {
+		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+		{
+			onDone()
+			return
+		}
+		const q = gsap.utils.selector(ref)
+		gsap.timeline({ onComplete: onDone })
+			.to(q("[data-overlay]"), { opacity: 0, duration: 0.2, ease: "power1.in" }, 0)
+			.to(q("[data-panel]"), { y: 12, scale: 0.97, opacity: 0, duration: 0.2, ease: "power3.in" }, 0)
+	}
+
+	const hideModal = () => {
+		if (closing.current)
+			return
+		closing.current = true
+		animateOut(() => {
+			closing.current = false
+			setModalOpen(false)
+			setConfirmEmail("")
+		})
+	}
+
 	const closeModal = () => {
 		if (deleting)
 			return
-		setModalOpen(false)
-		setConfirmEmail("")
+		hideModal()
+	}
+
+	const closeCrop = () => {
+		if (closing.current)
+			return
+		closing.current = true
+		animateOut(() => {
+			closing.current = false
+			if (cropSrc)
+				URL.revokeObjectURL(cropSrc)
+			setCropSrc(null)
+			setCrop({ x: 0, y: 0 })
+			setZoom(1)
+		})
+	}
+
+	const hideRemove = () => {
+		if (closing.current)
+			return
+		closing.current = true
+		animateOut(() => {
+			closing.current = false
+			setRemoveModalOpen(false)
+		})
 	}
 
 	const onPickFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -119,14 +166,6 @@ const Settings = ({ user }: { user: User }) => {
 			return
 		}
 		setCropSrc(URL.createObjectURL(picked))
-	}
-
-	const closeCrop = () => {
-		if (cropSrc)
-			URL.revokeObjectURL(cropSrc)
-		setCropSrc(null)
-		setCrop({ x: 0, y: 0 })
-		setZoom(1)
 	}
 
 	const applyCrop = async () => {
@@ -179,6 +218,8 @@ const Settings = ({ user }: { user: User }) => {
 	}
 
 	const removeAvatar = async () => {
+		if (closing.current)
+			return
 		setRemoving(true)
 		try
 		{
@@ -195,7 +236,7 @@ const Settings = ({ user }: { user: User }) => {
 			toast.success(data.message)
 			setFile(null)
 			setPreview(null)
-			setRemoveModalOpen(false)
+			hideRemove()
 			router.refresh()
 		}
 		catch
@@ -258,7 +299,7 @@ const Settings = ({ user }: { user: User }) => {
 				return
 			}
 			toast.success("Your account has been deleted.")
-			setModalOpen(false)
+			hideModal()
 			router.push("/")
 			router.refresh()
 		}
@@ -429,14 +470,14 @@ const Settings = ({ user }: { user: User }) => {
 				</div>
 			)}
 			{removeModalOpen && (
-				<div data-overlay onClick={() => !removing && setRemoveModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+				<div data-overlay onClick={() => !removing && hideRemove()} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
 					<div data-panel onClick={(e) => e.stopPropagation()} className="w-full max-w-md overflow-hidden rounded-lg border border-white/10 bg-background">
 						<div className="space-y-2 px-6 py-6">
 							<h2 className="text-sm font-medium text-white">Remove profile picture</h2>
 							<p className="text-sm text-neutral-400">Are you sure you want to remove your profile picture? You can upload a new one at any time.</p>
 						</div>
 						<div className="flex justify-end gap-2 border-t border-white/10 bg-white/2 px-6 py-3">
-							<button onClick={() => setRemoveModalOpen(false)} disabled={removing} className="cursor-pointer rounded-md border border-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40">
+							<button onClick={hideRemove} disabled={removing} className="cursor-pointer rounded-md border border-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40">
 								Cancel
 							</button>
 							<button onClick={removeAvatar} disabled={removing} className="cursor-pointer rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">

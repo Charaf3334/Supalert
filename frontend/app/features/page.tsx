@@ -3,6 +3,7 @@ import { IconActivity, IconAt, IconBrandGithub, IconBrandGoogle, IconClock, Icon
 import Animate from "@/components/Animate"
 import CallToActionSection from "@/components/CallToActionSection"
 import DashboardDemo from "@/components/DashboardDemo"
+import Computer from "@/components/Computer"
 
 export const metadata = {
 	title: "Features",
@@ -46,16 +47,21 @@ const account = [
 export default function page() {
 	return (
 		<Animate className="mx-auto w-full max-w-5xl flex-1 px-4">
-			<section className="py-24 text-center md:py-32">
-				<p className="text-sm text-brand-light">Features</p>
-				<h1 data-hero className="mt-4 text-4xl font-semibold tracking-tight md:text-6xl">
-					Everything you need
-					<br />
-					<span className="text-brand-light">to know when it breaks.</span>
-				</h1>
-				<p data-hero className="mx-auto mt-6 max-w-xl text-lg text-neutral-400">
-					Supalert does one thing and does it well: it watches your services and tells you the moment one stops responding.
-				</p>
+			<section className="grid items-center gap-8 py-16 md:grid-cols-2 md:gap-10 md:py-32">
+				<div className="text-center md:text-left">
+					<p className="text-sm text-brand-light">Features</p>
+					<h1 data-hero className="mt-4 text-4xl font-semibold tracking-tight md:text-6xl">
+						Everything you need
+						<br />
+						<span className="text-brand-light">to know when it breaks.</span>
+					</h1>
+					<p data-hero className="mx-auto mt-6 max-w-xl text-lg text-neutral-400 md:mx-0">
+						Supalert does one thing and does it well: it watches your services and tells you the moment one stops responding.
+					</p>
+				</div>
+				<div data-hero className="mx-auto w-full max-w-sm md:max-w-none">
+					<Computer />
+				</div>
 			</section>
 			<section data-reveal className="pb-24">
 				<DashboardDemo />
