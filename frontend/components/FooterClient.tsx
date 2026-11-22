@@ -58,7 +58,10 @@ export default function FooterClient({ userEmail }: { userEmail: string | null }
 		{
 			toast.error("Something went wrong. Try again.")
 		}
-		setSending(false)
+		finally
+		{
+			setSending(false)
+		}
 	}
 
 	if (toHide.includes(pathname))
@@ -113,7 +116,7 @@ export default function FooterClient({ userEmail }: { userEmail: string | null }
 				<div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-4 px-4 py-6 text-sm text-neutral-500 md:flex-row">
 					<div className="flex items-center gap-2">
 						<Logo size={18} />
-						<span>© {currentYear} Supalert</span>
+						<span>© {currentYear} Supalert. All rights reserved.</span>
 					</div>
 					<div className="flex items-center gap-6">
 						<Link href="/privacy" className="transition-colors hover:text-white">

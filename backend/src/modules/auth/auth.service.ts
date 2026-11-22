@@ -77,7 +77,7 @@ export class AuthService {
 			const { tokens } = await this.googleClient.getToken(code)
 			const ticket = await this.googleClient.verifyIdToken({
 				idToken: tokens.id_token!,
-				audience: process.env.GOOGLE_CLIENT_ID,
+				audience: this.env.get<string>('GOOGLE_CLIENT_ID')
 			})
 			const payload = ticket.getPayload()
 			if (!payload || !payload.email || !payload.email_verified)

@@ -14,13 +14,15 @@ export class UploadService {
 	private supabase: SupabaseClient
 	private bucketName = 'images'
 	private publicPrefix: string
+	private supabasePrefix: string
 
 	constructor(private env: ConfigService, private prisma: PrismaService) {
 		this.supabase = createClient(
 			this.env.get<string>('SUPABASE_URL')!,
 			this.env.get<string>('SUPABASE_SERVICE_ROLE_KEY')!
 		)
-		this.publicPrefix = this.supabase.storage.from(this.bucketName).getPublicUrl('').data.publicUrl
+		this.supabasePrefix = this.supabase.storage.from(this.bucketName).getPublicUrl('').data.publicUrl
+		this.publicPrefix = this.env.get<string>('IMAGES_CDN_URL')!
 	}
 
 	private validateMagicBytes(buffer: Buffer, mimetype: string) {
@@ -51,14 +53,17 @@ export class UploadService {
 		const { error } = await this.supabase.storage.from(this.bucketName).upload(filename, buffer, { contentType: 'image/webp' })
 		if (error)
 			throw error
-		return this.supabase.storage.from(this.bucketName).getPublicUrl(filename).data.publicUrl
+		return `${this.publicPrefix}${filename}`
 	}
 
 	public async removeByUrl(url: string | null | undefined) {
-		if (!url || !url.startsWith(this.publicPrefix))
+		if (!url)
 			return
-		const filename = url.slice(this.publicPrefix.length)
-		const { error } = await this.supabase.storage.from(this.bucketName).remove([filename])
+		const prefix = [this.publicPrefix, this.supabasePrefix].find(p => url.startsWith(p))
+		if (!prefix)
+			return
+		const filename = url.slice(prefix.length)
+		await this.supabase.storage.from(this.bucketName).remove([filename])
 	}
 
 	public async importFromUrl(url: string) {

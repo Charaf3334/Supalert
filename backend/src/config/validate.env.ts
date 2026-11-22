@@ -13,7 +13,8 @@ const RequiredVariables = [
 	'FRONTEND_URL',
 	'SUPABASE_URL',
 	'SUPABASE_SERVICE_ROLE_KEY',
-	'RESEND_API_KEY'
+	'RESEND_API_KEY',
+	'IMAGES_CDN_URL'
 ]
 
 export function validateEnv(env: Record<string, unknown>)
