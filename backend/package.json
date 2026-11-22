@@ -36,6 +36,7 @@
     "google-auth-library": "^11.3.4",
     "jsonwebtoken": "^9.0.3",
     "reflect-metadata": "^0.2.2",
+    "resend": "^6.39.0",
     "rxjs": "^7.8.1",
     "sharp": "^0.35.5"
   },

@@ -42,14 +42,14 @@ export default function FooterClient({ userEmail }: { userEmail: string | null }
 		setSending(true)
 		try
 		{
-			// const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/contact`, {
-			// 	method: "POST",
-			// 	headers: { "Content-Type": "application/json" },
-			// 	credentials: "include",
-			// 	body: JSON.stringify({ email: finalEmail, message }),
-			// })
-			// if (!res.ok)
-			// 	throw new Error()
+			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/contact`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				credentials: "include",
+				body: JSON.stringify({ email: finalEmail, message }),
+			})
+			if (!res.ok)
+				throw new Error()
 			setEmail("")
 			setMessage("")
 			toast.success("Message sent, thank you.")

@@ -9,6 +9,7 @@ import { BlacklisterModule } from './cache/blacklister.module'
 import { ServicesModule } from './modules/services/services.module';
 import { ScheduleModule } from '@nestjs/schedule'
 import { MonitoringModule } from './monitoring/monitoring.module'
+import { ContactModule } from './modules/contact/contact.module';
 
 @Module({
 	imports: [
@@ -21,7 +22,8 @@ import { MonitoringModule } from './monitoring/monitoring.module'
 		AuthModule,
 		BlacklisterModule,
 		ServicesModule,
-		MonitoringModule
+		MonitoringModule,
+		ContactModule
 	],
 	controllers: [AppController],
 	providers: [AppService],
