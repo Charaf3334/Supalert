@@ -43,7 +43,7 @@ export class ServicesController {
         const userId = req.user.id
         return this.monitoringService.updates.pipe(
             filter((update) => update.user_id === userId),
-            map((update) => ({ data: { id: update.id, status: update.status, last_checked_at: update.last_checked_at, avg_response_ms: update.avg_response_ms } })),
+            map((update) => ({ data: { id: update.id, status: update.status, last_checked_at: update.last_checked_at, avg_response_ms: update.avg_response_ms, favicon_url: update.favicon_url } })),
         )
     }
 }

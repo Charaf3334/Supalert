@@ -80,6 +80,8 @@ export class ServicesService {
             if (!current)
                 return res.status(404).json({success: false, message: 'Service not found'})
             const urlChanged = body.url !== undefined && body.url !== current.url
+            const intervalChanged = body.interval_minutes !== undefined && body.interval_minutes !== current.interval_minutes
+            const rescheduled = intervalChanged ? (current.last_checked_at ? new Date(current.last_checked_at.getTime() + body.interval_minutes! * 60_000) : new Date()) : undefined
             const monitor = await this.prisma.monitors.update({
                 where: { id },
                 data: {
@@ -89,9 +91,10 @@ export class ServicesService {
                     is_paused: body.is_paused,
                     status: urlChanged ? 'PENDING' : undefined,
                     last_checked_at: urlChanged ? null : undefined,
-                    next_check_at: urlChanged ? new Date() : undefined,
+                    next_check_at: urlChanged ? new Date() : rescheduled,
                     avg_response_ms: urlChanged ? null : undefined,
-                    response_samples: urlChanged ? 0 : undefined
+                    response_samples: urlChanged ? 0 : undefined,
+                    favicon_url: urlChanged ? null : undefined
                 },
             })
             return res.status(200).json({success: true, message: `Service ${monitor.name} updated successfully`, service: monitor})
@@ -105,6 +108,8 @@ export class ServicesService {
     }
 
     public async deleteService(req: Request, res: Response, id: string) {
+        if (req.user.role !== 'USER')
+            return res.status(401).json({success: false, message: 'Only users are authorized to delete a service'})
         try
         {
             const service = await this.prisma.monitors.findFirst({

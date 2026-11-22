@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { IconActivity, IconLink, IconMail } from "@tabler/icons-react"
+import { IconActivity, IconLink, IconMail, IconWorld } from "@tabler/icons-react"
 import CallToActionButton from "@/components/CallToActionButton"
 import { Suspense } from "react"
 import CallToActionSection from "@/components/CallToActionSection"
@@ -71,7 +71,10 @@ export default function page() {
 					<div data-row key={s.name} className="flex flex-col overflow-hidden rounded-lg border border-white/10 bg-white/2 transition-colors hover:border-white/20">
 						<div className="flex-1 space-y-2 px-5 py-5">
 							<div className="flex items-center justify-between gap-3">
-								<p className="truncate text-sm font-medium text-white">{s.name}</p>
+								<div className="flex min-w-0 items-center gap-2.5">
+									<IconWorld size={20} stroke={1.5} className="shrink-0 text-neutral-500" />
+									<p className="truncate text-sm font-medium text-white">{s.name}</p>
+								</div>
 								<span className={`shrink-0 text-xs font-medium ${status_text[s.status]}`}>{status_labels[s.status]}</span>
 							</div>
 							<p className="truncate text-sm text-neutral-400">{s.url}</p>

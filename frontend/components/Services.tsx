@@ -5,10 +5,11 @@ import { usePathname, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 import gsap from "gsap"
 import { useGSAP } from "@gsap/react"
-import { IconClock, IconPencil, IconPlus, IconX, IconTrash } from "@tabler/icons-react"
+import { IconClock, IconPencil, IconPlus, IconX, IconTrash, IconPlayerPause } from "@tabler/icons-react"
 import Input from "@/components/Input"
 import { User } from "@/lib/auth"
 import ServicesSkeleton from "./ServicesSkeleton"
+import ServiceFavicon from "./ServiceFavicon"
 
 gsap.registerPlugin(useGSAP)
 
@@ -22,6 +23,7 @@ interface Service
 	status: "PENDING" | "UP" | "DOWN"
 	last_checked_at: string | null
 	avg_response_ms: number | null
+	favicon_url: string | null
 }
 
 interface CachedPage
@@ -130,6 +132,7 @@ const Services = ({ user }: { user: User }) => {
 	const [totalPages, setTotalPages] = useState<number>(1)
 	const [refresh, setRefresh] = useState<number>(0)
 	const cache = useRef<Record<string, CachedPage>>({})
+	const [faviconVersions, setFaviconVersions] = useState<Record<string, number>>({})
 
 	const buildUrl = (nextPage: number, nextFilter: keyof(typeof filter_labels)) => {
 		const params = new URLSearchParams(searchParams.toString())
@@ -241,10 +244,11 @@ const Services = ({ user }: { user: User }) => {
 		}
 		source.onmessage = (e) => {
 			const update = JSON.parse(e.data)
-			const apply = (list: Service[]) => list.map((s) => (s.id === update.id ? { ...s, status: update.status, last_checked_at: update.last_checked_at, avg_response_ms: update.avg_response_ms } : s))
+			const apply = (list: Service[]) => list.map((s) => (s.id === update.id ? { ...s, status: update.status, last_checked_at: update.last_checked_at, avg_response_ms: update.avg_response_ms, favicon_url: update.favicon_url } : s))
 			for (const key of Object.keys(cache.current))
 				cache.current[key] = { ...cache.current[key], services: apply(cache.current[key].services) }
 			setServices(apply)
+			setFaviconVersions((v) => ({ ...v, [update.id]: (v[update.id] ?? 0) + 1 }))
 		}
 		return () => source.close()
 	}, [])
@@ -439,7 +443,10 @@ const Services = ({ user }: { user: User }) => {
 							<li key={service.id} data-card className="flex flex-col overflow-hidden rounded-lg border border-white/10 bg-white/2 transition-colors hover:border-white/20">
 								<div className="flex-1 space-y-2 px-5 py-5">
 									<div className="flex items-center justify-between gap-3">
-										<p className="truncate text-sm font-medium text-white">{service.name}</p>
+										<div className="flex min-w-0 items-center gap-2.5">
+											<ServiceFavicon src={service.favicon_url} down={service.status === "DOWN" && !service.is_paused} version={faviconVersions[service.id] ?? 0} />
+											<p className="truncate text-sm font-medium text-white">{service.name}</p>
+										</div>
 										<span className={`shrink-0 text-xs font-medium ${status_text[badge]}`}>{status_labels[badge]}</span>
 									</div>
 									<a href={service.url} target="_blank" rel="noopener noreferrer" className="inline-block max-w-full truncate align-top text-sm text-neutral-400 transition-colors hover:text-white hover:underline">
@@ -449,11 +456,11 @@ const Services = ({ user }: { user: User }) => {
 								</div>
 								<div className="flex items-center justify-between gap-3 border-t border-white/10 bg-white/2 px-5 py-3">
 									<div className="flex min-w-0 items-center gap-3 text-xs text-neutral-500">
-										<span className="flex shrink-0 items-center gap-1">
-											<IconClock size={14} stroke={1.5} />
-											Every {service.interval_minutes} min
+										<span className={`flex shrink-0 items-center gap-1 ${service.is_paused ? "text-yellow-500" : ""}`}>
+											{service.is_paused ? <IconPlayerPause size={14} stroke={1.5} /> : <IconClock size={14} stroke={1.5} />}
+											{service.is_paused ? "Paused" : `Every ${service.interval_minutes} min`}
 										</span>
-										<span className="truncate">{timeAgo(service.last_checked_at)}</span>
+										{!service.is_paused && <span className="truncate">{timeAgo(service.last_checked_at)}</span>}
 									</div>
 									<div className="flex shrink-0 items-center gap-1">
 										<button onClick={() => openEdit(service)} aria-label={`Edit ${service.name}`} className="shrink-0 cursor-pointer rounded-md p-1.5 text-neutral-400 transition-colors hover:bg-white/5 hover:text-white">

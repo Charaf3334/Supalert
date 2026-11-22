@@ -433,7 +433,7 @@ const Settings = ({ user }: { user: User }) => {
 					<div data-panel onClick={(e) => e.stopPropagation()} className="w-full max-w-md overflow-hidden rounded-lg border border-white/10 bg-background">
 						<div className="space-y-2 px-6 py-6">
 							<h2 className="text-sm font-medium text-white">Remove profile picture</h2>
-							<p className="text-sm text-neutral-400">Are you sure you want to remove your profile picture? It will be replaced with your initial, and you can upload a new one at any time.</p>
+							<p className="text-sm text-neutral-400">Are you sure you want to remove your profile picture? You can upload a new one at any time.</p>
 						</div>
 						<div className="flex justify-end gap-2 border-t border-white/10 bg-white/2 px-6 py-3">
 							<button onClick={() => setRemoveModalOpen(false)} disabled={removing} className="cursor-pointer rounded-md border border-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40">

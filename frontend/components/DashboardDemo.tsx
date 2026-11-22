@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { IconClock } from "@tabler/icons-react"
+import { IconClock, IconPlayerPause, IconWorld } from "@tabler/icons-react"
 
 type Status = "PENDING" | "UP" | "DOWN" | "PAUSED"
 
@@ -94,7 +94,10 @@ const DashboardDemo = () => {
 						<li key={s.name} className="flex flex-col overflow-hidden rounded-lg border border-white/10 bg-white/2 text-left">
 							<div className="flex-1 space-y-2 px-5 py-5">
 								<div className="flex items-center justify-between gap-3">
-									<p className="truncate text-sm font-medium text-white">{s.name}</p>
+									<div className="flex min-w-0 items-center gap-2.5">
+										<IconWorld size={20} stroke={1.5} className="shrink-0 text-neutral-500" />
+										<p className="truncate text-sm font-medium text-white">{s.name}</p>
+									</div>
 									<span className={`shrink-0 text-xs font-medium ${status_text[s.status]}`}>{status_labels[s.status]}</span>
 								</div>
 								<p className="truncate text-sm text-neutral-400">{s.url}</p>
@@ -103,11 +106,11 @@ const DashboardDemo = () => {
 								</p>
 							</div>
 							<div className="flex items-center gap-3 border-t border-white/10 bg-white/2 px-5 py-3 text-xs text-neutral-500">
-								<span className="flex shrink-0 items-center gap-1">
-									<IconClock size={14} stroke={1.5} />
-									Every {s.interval} min
+								<span className={`flex shrink-0 items-center gap-1 ${s.status === "PAUSED" ? "text-yellow-500" : ""}`}>
+									{s.status === "PAUSED" ? <IconPlayerPause size={14} stroke={1.5} /> : <IconClock size={14} stroke={1.5} />}
+									{s.status === "PAUSED" ? "Paused" : `Every ${s.interval} min`}
 								</span>
-								<span className="truncate">{timeAgo(s.age)}</span>
+								{s.status !== "PAUSED" && <span className="truncate">{timeAgo(s.age)}</span>}
 							</div>
 						</li>
 					))}
