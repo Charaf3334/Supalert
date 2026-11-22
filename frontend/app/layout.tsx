@@ -12,15 +12,69 @@ const dmSans = DM_Sans({
 	subsets: ["latin"],
 })
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
+const title = "Supalert | Website uptime monitoring with email alerts"
+const description = "Supalert watches your websites, APIs and health endpoints and emails you the moment one goes down. Add a URL, pick an interval, and know before your users do."
+
 export const metadata: Metadata = {
-	title: "Supalert",
-	description: "Get notified when your website goes down.",
+	metadataBase: new URL(siteUrl),
+	title: {
+		default: title,
+		template: "%s | Supalert",
+	},
+	description,
+	applicationName: "Supalert",
+	openGraph: {
+		type: "website",
+		siteName: "Supalert",
+		url: "/",
+		title,
+		description,
+		locale: "en_US",
+	},
+	twitter: {
+		card: "summary_large_image",
+		title,
+		description,
+	},
+	robots: {
+		index: true,
+		follow: true,
+		googleBot: {
+			index: true,
+			follow: true,
+			"max-image-preview": "large",
+			"max-snippet": -1,
+		},
+	},
+}
+
+const jsonLd = {
+	"@context": "https://schema.org",
+	"@graph": [
+		{
+			"@type": "WebSite",
+			"@id": `${siteUrl}/#website`,
+			url: siteUrl,
+			name: "Supalert",
+		},
+		{
+			"@type": "SoftwareApplication",
+			"@id": `${siteUrl}/#app`,
+			name: "Supalert",
+			url: siteUrl,
+			description,
+			applicationCategory: "DeveloperApplication",
+			operatingSystem: "Web",
+		},
+	],
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
 	return (
 		<html lang="en" className={`${dmSans.variable} h-full antialiased`}>
 			<body className="min-h-full flex flex-col">
+				<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 				<Suspense fallback={<div className="h-14 border-b border-white/10" />}>
 					<Navbar />
 				</Suspense>

@@ -43,6 +43,8 @@ const Settings = ({ user }: { user: User }) => {
 	const [crop, setCrop] = useState({ x: 0, y: 0 })
 	const [zoom, setZoom] = useState<number>(1)
 	const [croppedArea, setCroppedArea] = useState<Area | null>(null)
+	const [removing, setRemoving] = useState<boolean>(false)
+	const [removeModalOpen, setRemoveModalOpen] = useState<boolean>(false)
 
 	const avatarSrc = preview || user.avatar_url
 
@@ -63,14 +65,14 @@ const Settings = ({ user }: { user: User }) => {
 	}, { scope: ref, dependencies: [preview] })
 
 	useGSAP(() => {
-		if (!modalOpen && !cropSrc)
+		if (!modalOpen && !cropSrc && !removeModalOpen)
 			return
 		const mm = gsap.matchMedia()
 		mm.add("(prefers-reduced-motion: no-preference)", () => {
 			gsap.from("[data-overlay]", { opacity: 0, duration: 0.2, ease: "power1.out" })
 			gsap.from("[data-panel]", { y: 12, scale: 0.97, opacity: 0, duration: 0.3, ease: "power3.out" })
 		})
-	}, { scope: ref, dependencies: [modalOpen, cropSrc] })
+	}, { scope: ref, dependencies: [modalOpen, cropSrc, removeModalOpen] })
 
 	useEffect(() => {
 		if (!modalOpen)
@@ -82,6 +84,17 @@ const Settings = ({ user }: { user: User }) => {
 		window.addEventListener("keydown", onKeyDown)
 		return () => window.removeEventListener("keydown", onKeyDown)
 	}, [modalOpen, deleting])
+
+	useEffect(() => {
+		if (!removeModalOpen)
+			return
+		const onKeyDown = (e: KeyboardEvent) => {
+			if (e.key === "Escape" && !removing)
+				setRemoveModalOpen(false)
+		}
+		window.addEventListener("keydown", onKeyDown)
+		return () => window.removeEventListener("keydown", onKeyDown)
+	}, [removeModalOpen, removing])
 
 	const closeModal = () => {
 		if (deleting)
@@ -151,7 +164,7 @@ const Settings = ({ user }: { user: User }) => {
 				toast.error(data.message)
 				return
 			}
-			toast.success("Profile picture updated.")
+			toast.success(data.message)
 			setFile(null)
 			router.refresh()
 		}
@@ -162,6 +175,36 @@ const Settings = ({ user }: { user: User }) => {
 		finally
 		{
 			setUploading(false)
+		}
+	}
+
+	const removeAvatar = async () => {
+		setRemoving(true)
+		try
+		{
+			const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/upload/profile`, {
+				method: "DELETE",
+				credentials: "include",
+			})
+			const data = await res.json()
+			if (!res.ok)
+			{
+				toast.error(data.message)
+				return
+			}
+			toast.success(data.message)
+			setFile(null)
+			setPreview(null)
+			setRemoveModalOpen(false)
+			router.refresh()
+		}
+		catch
+		{
+			toast.error("An error occurred, try again later.")
+		}
+		finally
+		{
+			setRemoving(false)
 		}
 	}
 
@@ -258,8 +301,13 @@ const Settings = ({ user }: { user: User }) => {
 						<p className="mt-1 text-neutral-400">Click the picture to choose an image, then save. Max 5MB.</p>
 					</div>
 				</div>
-				<div className="flex justify-end border-t border-white/10 bg-white/2 px-6 py-3">
-					<button onClick={uploadAvatar} disabled={!file || uploading} className="cursor-pointer rounded-md bg-brand-light px-4 py-2 text-sm font-medium text-black transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
+				<div className="flex justify-end gap-2 border-t border-white/10 bg-white/2 px-6 py-3">
+					{user.avatar_url && (
+						<button onClick={() => setRemoveModalOpen(true)} disabled={removing || uploading} className="cursor-pointer rounded-md border border-white/10 px-4 py-2 text-sm text-neutral-300 transition-colors hover:bg-red-500/10 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-40">
+							Remove picture
+						</button>
+					)}
+					<button onClick={uploadAvatar} disabled={!file || uploading || removing} className="cursor-pointer rounded-md bg-brand-light px-4 py-2 text-sm font-medium text-black transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
 						{uploading ? "Saving..." : "Save new picture"}
 					</button>
 				</div>
@@ -375,6 +423,24 @@ const Settings = ({ user }: { user: User }) => {
 							</button>
 							<button onClick={applyCrop} className="cursor-pointer rounded-md bg-brand-light px-4 py-2 text-sm font-medium text-black transition-opacity hover:opacity-90">
 								Apply
+							</button>
+						</div>
+					</div>
+				</div>
+			)}
+			{removeModalOpen && (
+				<div data-overlay onClick={() => !removing && setRemoveModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+					<div data-panel onClick={(e) => e.stopPropagation()} className="w-full max-w-md overflow-hidden rounded-lg border border-white/10 bg-background">
+						<div className="space-y-2 px-6 py-6">
+							<h2 className="text-sm font-medium text-white">Remove profile picture</h2>
+							<p className="text-sm text-neutral-400">Are you sure you want to remove your profile picture? It will be replaced with your initial, and you can upload a new one at any time.</p>
+						</div>
+						<div className="flex justify-end gap-2 border-t border-white/10 bg-white/2 px-6 py-3">
+							<button onClick={() => setRemoveModalOpen(false)} disabled={removing} className="cursor-pointer rounded-md border border-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40">
+								Cancel
+							</button>
+							<button onClick={removeAvatar} disabled={removing} className="cursor-pointer rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
+								{removing ? "Removing..." : "Remove"}
 							</button>
 						</div>
 					</div>

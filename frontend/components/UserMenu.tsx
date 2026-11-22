@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
-import { IconLayoutDashboard, IconLogout } from "@tabler/icons-react"
+import { IconLayoutDashboard, IconLogout, IconSettings } from "@tabler/icons-react"
 import type { User } from "@/lib/auth"
 import { links } from "@/lib/links"
 
@@ -72,9 +72,13 @@ export default function UserMenu({ user }: { user: User }) {
 							</Link>
 						))}
 					</div>
-					<Link href="/dashboard" onClick={() => setOpen(false)} className={item}>
+					<Link href="/dashboard?tab=services" onClick={() => setOpen(false)} className={item}>
 						<IconLayoutDashboard size={16} stroke={1.5} />
 						Dashboard
+					</Link>
+					<Link href="/dashboard?tab=settings" onClick={() => setOpen(false)} className={item}>
+						<IconSettings size={16} stroke={1.5} />
+						Settings
 					</Link>
 					<button onClick={handleLogout} className={item}>
 						<IconLogout size={16} stroke={1.5} />

@@ -4,6 +4,17 @@ import CallToActionButton from "@/components/CallToActionButton"
 import { Suspense } from "react"
 import CallToActionSection from "@/components/CallToActionSection"
 import Animate from "@/components/Animate"
+import Globe from "@/components/Globe"
+import { IconClock } from "@tabler/icons-react"
+
+export const metadata = {
+	alternates: { canonical: "/" },
+	openGraph: {
+		title: "Supalert | Website uptime monitoring with email alerts",
+		description: "Supalert watches your websites, APIs and health endpoints and emails you the moment one goes down. Add a URL, pick an interval, and know before your users do.",
+		url: "/",
+	},
+}
 
 const steps = [
 	{ icon: IconLink, title: "Add a URL", text: "Paste the address of any website or API you want to watch." },
@@ -11,63 +22,72 @@ const steps = [
 	{ icon: IconMail, title: "Get an email", text: "If it fails or stops responding, you get an alert right away." },
 ]
 
+const status_text = {
+	UP: "text-green-500",
+	DOWN: "text-red-500",
+	PAUSED: "text-yellow-500",
+}
+
+const status_labels = {
+	UP: "Operational",
+	DOWN: "Down",
+	PAUSED: "Paused",
+}
+
 const services = [
-	{ name: "api.example.com", time: "128 ms", up: true },
-	{ name: "app.example.com", time: "214 ms", up: true },
-	{ name: "blog.example.com", time: "No response", up: false },
-]
+	{ name: "Marketing site", url: "https://example.com", interval: 5, checked: "Checked just now", status: "UP", ms: 142 },
+	{ name: "Public API", url: "https://api.example.com/health", interval: 1, checked: "Checked just now", status: "UP", ms: 87 },
+	{ name: "Checkout", url: "https://shop.example.com", interval: 5, checked: "Checked 2 min ago", status: "DOWN", ms: 1240 },
+] as const
 
 export default function page() {
 	return (
 		<Animate className="mx-auto w-full max-w-5xl flex-1 px-4">
-			<section className="py-24 text-center md:py-32">
-				<h1 data-hero className="text-4xl font-semibold tracking-tight md:text-6xl">
-					Monitor your services.
-					<br />
-					<span className="text-brand-light">Know when they go down.</span>
-				</h1>
-				<p data-hero className="mx-auto mt-6 max-w-xl text-lg text-neutral-400">
-					Add a URL and Supalert keeps checking it. The moment it stops responding, you get an email.
-				</p>
-				<div data-hero className="mt-8 flex items-center justify-center gap-3 text-sm">
-					<Suspense fallback={<div className="h-9 w-32" />}>
-						<CallToActionButton guest="Start monitoring" member="Go to dashboard" />
-					</Suspense>
-					<Link href="/docs" className="rounded-md border border-white/10 px-4 py-2 text-neutral-300 transition-colors hover:border-white/20 hover:text-white">
-						Documentation
-					</Link>
+			<section className="grid items-center gap-8 py-16 md:grid-cols-2 md:gap-10 md:py-32">
+				<div className="text-center md:text-left">
+					<h1 data-hero className="text-4xl font-semibold tracking-tight md:text-6xl">
+						Monitor your services.
+						<br />
+						<span className="text-brand-light">Know when they go down.</span>
+					</h1>
+					<p data-hero className="mx-auto mt-6 max-w-xl text-lg text-neutral-400 md:mx-0">
+						Add a URL and Supalert keeps checking it. The moment it stops responding, you get an email.
+					</p>
+					<div data-hero className="mt-8 flex items-center justify-center gap-3 text-sm md:justify-start">
+						<Suspense fallback={<div className="h-9 w-32" />}>
+							<CallToActionButton guest="Start monitoring" member="Go to dashboard" />
+						</Suspense>
+						<Link href="/docs" className="rounded-md border border-white/10 px-4 py-2 text-neutral-300 transition-colors hover:border-white/20 hover:text-white">
+							Documentation
+						</Link>
+					</div>
+				</div>
+				<div data-hero className="mx-auto w-full max-w-sm md:max-w-none">
+					<Globe />
 				</div>
 			</section>
-			<section data-reveal className="grid overflow-hidden rounded-xl border border-white/10 md:grid-cols-2 md:divide-x md:divide-white/10">
-				<div className="divide-y divide-white/10">
-					<p className="px-5 py-3 text-xs text-neutral-500">Services</p>
-					{services.map((s) => (
-						<div data-row key={s.name} className="flex items-center justify-between px-5 py-4 text-sm">
-							<div className="flex items-center gap-3">
-								<span className={`size-2 rounded-full ${s.up ? "bg-brand-light" : "bg-red-500"}`} />
-								<span>{s.name}</span>
+			<section data-reveal className="grid gap-4 md:grid-cols-3">
+				{services.map((s) => (
+					<div data-row key={s.name} className="flex flex-col overflow-hidden rounded-lg border border-white/10 bg-white/2 transition-colors hover:border-white/20">
+						<div className="flex-1 space-y-2 px-5 py-5">
+							<div className="flex items-center justify-between gap-3">
+								<p className="truncate text-sm font-medium text-white">{s.name}</p>
+								<span className={`shrink-0 text-xs font-medium ${status_text[s.status]}`}>{status_labels[s.status]}</span>
 							</div>
-							<span data-ms={s.up ? parseInt(s.time) : undefined} className="tabular-nums text-neutral-400">{s.time}</span>
+							<p className="truncate text-sm text-neutral-400">{s.url}</p>
+							<p className="text-xs text-neutral-500">
+								Avg response: <span data-ms={s.ms} className="tabular-nums text-neutral-300">{s.ms} ms</span>
+							</p>
 						</div>
-					))}
-				</div>
-				<div className="border-t border-white/10 p-5 md:border-t-0">
-					<p className="text-xs text-neutral-500">Response time</p>
-					<svg viewBox="0 0 400 140" className="mt-4 w-full text-brand-light" fill="none">
-						<line x1="0" y1="35" x2="400" y2="35" stroke="white" strokeOpacity="0.06" />
-						<line x1="0" y1="70" x2="400" y2="70" stroke="white" strokeOpacity="0.06" />
-						<line x1="0" y1="105" x2="400" y2="105" stroke="white" strokeOpacity="0.06" />
-						<polyline
-							data-draw
-							pathLength={1}
-							strokeDasharray={1}
-							points="0,95 40,88 80,98 120,84 160,90 200,50 240,88 280,82 320,94 360,86 400,90"
-							stroke="currentColor"
-							strokeWidth="2"
-							strokeLinejoin="round"
-						/>
-					</svg>
-				</div>
+						<div className="flex items-center gap-3 border-t border-white/10 bg-white/2 px-5 py-3 text-xs text-neutral-500">
+							<span className="flex shrink-0 items-center gap-1">
+								<IconClock size={14} stroke={1.5} />
+								Every {s.interval} min
+							</span>
+							<span className="truncate">{s.checked}</span>
+						</div>
+					</div>
+				))}
 			</section>
 			<section id="features" className="py-24">
 				<h2 data-reveal className="text-2xl font-semibold tracking-tight md:text-3xl">Set it up once.</h2>
@@ -89,12 +109,33 @@ export default function page() {
 						When a service goes down, the alert lands in your inbox, so you can fix it before your users start asking.
 					</p>
 				</div>
-				<div data-reveal className="rounded-xl border border-white/10 p-5">
-					<p className="text-xs text-neutral-500">Supalert · alerts</p>
-					<p className="mt-3 font-medium">blog.example.com is down</p>
-					<p className="mt-2 text-sm text-neutral-400">
-						The service did not respond to the last check. We’ll keep checking and let you know when it’s back.
-					</p>
+				<div data-reveal className="overflow-hidden rounded-lg border border-white/10 bg-white/2">
+					<div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-3 text-xs text-neutral-500">
+						<span>
+							From <span className="text-neutral-300">Supalert</span>
+						</span>
+						<span className="shrink-0">Just now</span>
+					</div>
+					<div className="space-y-4 px-5 py-5">
+						<p className="text-sm font-medium text-white">Checkout is down</p>
+						<p className="text-sm text-neutral-400">
+							The service did not respond to the last check. You may want to take a look before your users notice.
+						</p>
+						<dl className="divide-y divide-white/10 rounded-md border border-white/10 text-sm">
+							<div className="flex items-center justify-between gap-4 px-4 py-2.5">
+								<dt className="text-neutral-500">Service</dt>
+								<dd className="truncate text-neutral-300">Checkout</dd>
+							</div>
+							<div className="flex items-center justify-between gap-4 px-4 py-2.5">
+								<dt className="text-neutral-500">URL</dt>
+								<dd className="truncate text-neutral-300">https://shop.example.com</dd>
+							</div>
+							<div className="flex items-center justify-between gap-4 px-4 py-2.5">
+								<dt className="text-neutral-500">Status</dt>
+								<dd className="text-xs font-medium text-red-500">Down</dd>
+							</div>
+						</dl>
+					</div>
 				</div>
 			</section>
 			<Suspense fallback={<div className="h-72 border-t border-white/10" />}>

@@ -90,6 +90,8 @@ export class ServicesService {
                     status: urlChanged ? 'PENDING' : undefined,
                     last_checked_at: urlChanged ? null : undefined,
                     next_check_at: urlChanged ? new Date() : undefined,
+                    avg_response_ms: urlChanged ? null : undefined,
+                    response_samples: urlChanged ? 0 : undefined
                 },
             })
             return res.status(200).json({success: true, message: `Service ${monitor.name} updated successfully`, service: monitor})

@@ -1,39 +1,46 @@
 import { Suspense } from "react"
-import { IconActivity, IconAt, IconBrandGithub, IconBrandGoogle, IconClock, IconLink, IconMail, IconPlayerPause, IconRefresh, IconShieldCheck, IconTrash } from "@tabler/icons-react"
+import { IconActivity, IconAt, IconBrandGithub, IconBrandGoogle, IconClock, IconGauge, IconLink, IconLock, IconMail, IconPlayerPause, IconRefresh, IconShieldCheck, IconX } from "@tabler/icons-react"
 import Animate from "@/components/Animate"
 import CallToActionSection from "@/components/CallToActionSection"
+import DashboardDemo from "@/components/DashboardDemo"
 
 export const metadata = {
-	title: "Supalert | Features",
-	description: "Uptime monitoring with email alerts. Add a URL, pick an interval, and know the moment it goes down.",
+	title: "Features",
+	description: "Monitor any URL, set your own check interval, see live status and response times, and get email alerts the moment a service goes down.",
+	alternates: { canonical: "/features" },
+	openGraph: {
+		title: "Features | Supalert",
+		description: "Monitor any URL, set your own check interval, see live status and response times, and get email alerts the moment a service goes down.",
+		url: "/features",
+	},
 }
 
 const features = [
-	{ icon: IconLink, title: "Monitor any URL", text: "Websites, APIs, health endpoints. If it has an address, Supalert can watch it." },
-	{ icon: IconClock, title: "Your own interval", text: "Checks run every 5 minutes by default. Set a different interval for each monitor." },
-	{ icon: IconMail, title: "Email alerts", text: "When a service stops responding, you get an email right away, not when a customer complains." },
-	{ icon: IconAt, title: "Alerts where you want them", text: "Send alerts to a different address than your login email, like a team inbox or on-call mailbox." },
-	{ icon: IconPlayerPause, title: "Pause and resume", text: "Doing maintenance? Pause a monitor so it stops checking and stops alerting, then resume it any time." },
-	{ icon: IconRefresh, title: "Always on schedule", text: "Every monitor knows when its next check is due, so checks run on time without piling up." },
+	{ icon: IconLink, title: "Monitor any URL", text: "Websites, APIs, health endpoints. If it has a public http or https address, Supalert can watch it." },
+	{ icon: IconClock, title: "Your own interval", text: "Checks run every 5 minutes by default. Pick anything from 1 to 1440 minutes for each service." },
+	{ icon: IconRefresh, title: "Live status", text: "Status and last-checked time update on your dashboard as each check finishes. No refreshing." },
+	{ icon: IconGauge, title: "Average response time", text: "Every service shows its average response time, so you notice a service slowing down before it fails." },
+	{ icon: IconMail, title: "Email alerts", text: "When a service goes down, you get an email right away, not when a customer complains." },
+	{ icon: IconPlayerPause, title: "Pause and resume", text: "Doing maintenance? Pause a service so it stops checking and stops alerting, then resume it any time." },
 ]
 
 const states = [
-	{ name: "Pending", dot: "bg-neutral-500", text: "You just added it. The first check is on its way." },
-	{ name: "Up", dot: "bg-brand-light", text: "The service responded normally on the last check." },
-	{ name: "Down", dot: "bg-red-500", text: "The service did not respond. You have already been emailed." },
+	{ name: "Checking", dot: "bg-neutral-400", text_color: "text-neutral-400", text: "You just added it. The first check is on its way." },
+	{ name: "Operational", dot: "bg-green-500", text_color: "text-green-500", text: "The service responded normally on the last check." },
+	{ name: "Down", dot: "bg-red-500", text_color: "text-red-500", text: "The service did not respond. You have already been emailed." },
+	{ name: "Paused", dot: "bg-yellow-500", text_color: "text-yellow-500", text: "Checks and alerts are stopped until you resume it." },
 ]
 
 const setup = [
 	{ label: "Name", value: "Production API" },
 	{ label: "URL", value: "https://api.example.com/health" },
-	{ label: "Check every", value: "5 minutes" },
-	{ label: "Send alerts to", value: "oncall@example.com" },
+	{ label: "Check every (minutes)", value: "5" },
 ]
 
 const account = [
 	{ icon: IconBrandGoogle, title: "Sign in with Google or GitHub", text: "No passwords to create, remember or leak. Pick a provider and you're in." },
-	{ icon: IconShieldCheck, title: "No duplicate monitors", text: "Each URL can only be added once per account, so you never get double alerts for the same service." },
-	{ icon: IconTrash, title: "Delete everything, any time", text: "Delete your account and all your monitors and your profile picture are removed with it." },
+	{ icon: IconShieldCheck, title: "No duplicate services", text: "Each URL can only be added once per account, so you never get double alerts for the same service." },
+	{ icon: IconLock, title: "Public addresses only", text: "URLs that point to localhost or an internal network are rejected, so Supalert only checks the public internet." },
 ]
 
 export default function page() {
@@ -50,6 +57,9 @@ export default function page() {
 					Supalert does one thing and does it well: it watches your services and tells you the moment one stops responding.
 				</p>
 			</section>
+			<section data-reveal className="pb-24">
+				<DashboardDemo />
+			</section>
 			<section>
 				<div className="grid overflow-hidden rounded-xl border border-white/10 md:grid-cols-3">
 					{features.map((f, i) => (
@@ -63,13 +73,13 @@ export default function page() {
 			</section>
 			<section className="py-24">
 				<h2 data-reveal className="text-2xl font-semibold tracking-tight md:text-3xl">Always know where things stand.</h2>
-				<p data-reveal className="mt-2 text-neutral-400">Every monitor is in exactly one of three states.</p>
-				<div className="mt-10 grid overflow-hidden rounded-xl border border-white/10 md:grid-cols-3 md:divide-x md:divide-white/10">
+				<p data-reveal className="mt-2 text-neutral-400">Every service is in exactly one of four states, and you can filter your dashboard by any of them.</p>
+				<div className="mt-10 grid overflow-hidden rounded-xl border border-white/10 md:grid-cols-4 md:divide-x md:divide-white/10">
 					{states.map((s) => (
 						<div data-reveal key={s.name} className="border-t border-white/10 p-6 first:border-t-0 md:border-t-0">
 							<div className="flex items-center gap-3">
 								<span data-pulse className={`size-2 rounded-full ${s.dot}`} />
-								<h3 className="font-medium">{s.name}</h3>
+								<h3 className={`text-sm font-medium ${s.text_color}`}>{s.name}</h3>
 							</div>
 							<p className="mt-3 text-sm text-neutral-400">{s.text}</p>
 						</div>
@@ -81,25 +91,50 @@ export default function page() {
 					<IconActivity size={22} stroke={1.5} className="text-brand-light" />
 					<h2 className="mt-5 text-2xl font-semibold tracking-tight md:text-3xl">Set up in under a minute.</h2>
 					<p className="mt-3 max-w-md text-neutral-400">
-						Give it a name, paste the URL, choose how often to check and where the alerts should go. That's the whole setup.
+						Give it a name, paste the URL and choose how often to check. Leave the interval empty and we'll check every 5 minutes.
 					</p>
 				</div>
-				<div data-reveal className="rounded-xl border border-white/10">
-					<p className="border-b border-white/10 px-5 py-3 text-xs text-neutral-500">New monitor</p>
-					<div className="divide-y divide-white/10">
+				<div data-reveal className="overflow-hidden rounded-lg border border-white/10 bg-background">
+					<div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+						<p className="text-sm font-medium text-white">Add a service</p>
+						<IconX size={18} stroke={1.5} className="text-neutral-400" />
+					</div>
+					<div className="space-y-4 px-6 py-6">
 						{setup.map((row) => (
-							<div key={row.label} className="flex items-center justify-between gap-4 px-5 py-3.5 text-sm">
-								<span className="text-neutral-500">{row.label}</span>
-								<span className="truncate text-neutral-200">{row.value}</span>
+							<div key={row.label}>
+								<p className="mb-2 text-sm text-neutral-400">{row.label}</p>
+								<div className="truncate rounded-md border border-white/10 px-3 py-2 text-sm text-neutral-200">{row.value}</div>
 							</div>
 						))}
-						<div className="flex items-center justify-between px-5 py-3.5 text-sm">
-							<span className="text-neutral-500">Active</span>
-							<span className="flex h-5 w-9 items-center justify-end rounded-full bg-brand px-0.5">
-								<span className="size-4 rounded-full bg-white" />
-							</span>
-						</div>
 					</div>
+					<div className="flex justify-end gap-2 border-t border-white/10 bg-white/2 px-6 py-3">
+						<span className="rounded-md border border-white/10 px-4 py-2 text-sm text-white">Cancel</span>
+						<span className="rounded-md bg-brand-light px-4 py-2 text-sm font-medium text-black">Add service</span>
+					</div>
+				</div>
+			</section>
+			<section className="grid items-center gap-10 border-t border-white/10 py-24 md:grid-cols-2">
+				<div data-reveal className="overflow-hidden rounded-lg border border-white/10 bg-white/2 md:order-first">
+					<div className="border-b border-white/10 px-6 py-4">
+						<p className="text-sm font-medium text-white">Alert email</p>
+					</div>
+					<div className="space-y-4 px-6 py-6">
+						<div className="text-sm">
+							<p className="text-white">Change your alerting email</p>
+							<p className="mt-1 text-neutral-400">This is where we send you an email when one of your services goes down.</p>
+						</div>
+						<div className="truncate rounded-md border border-white/10 px-3 py-2 text-sm text-neutral-200">oncall@example.com</div>
+					</div>
+					<div className="flex justify-end border-t border-white/10 bg-white/2 px-6 py-3">
+						<span className="rounded-md bg-brand-light px-4 py-2 text-sm font-medium text-black">Save new email</span>
+					</div>
+				</div>
+				<div data-reveal className="md:order-last">
+					<IconAt size={22} stroke={1.5} className="text-brand-light" />
+					<h2 className="mt-5 text-2xl font-semibold tracking-tight md:text-3xl">Alerts where you want them.</h2>
+					<p className="mt-3 max-w-md text-neutral-400">
+						By default, alerts go to the address you signed in with. Point them to a team inbox or an on-call mailbox from Settings, without changing your login email.
+					</p>
 				</div>
 			</section>
 			<section className="border-t border-white/10 py-24">

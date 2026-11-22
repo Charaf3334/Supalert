@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 import gsap from "gsap"
 import { useGSAP } from "@gsap/react"
@@ -21,6 +21,7 @@ interface Service
 	is_paused: boolean
 	status: "PENDING" | "UP" | "DOWN"
 	last_checked_at: string | null
+	avg_response_ms: number | null
 }
 
 interface CachedPage
@@ -62,6 +63,14 @@ const timeAgo = (date: string | null) => {
 	return `Checked ${Math.floor(hours / 24)} d ago`
 }
 
+const formatResponse = (ms: number | null) => {
+	if (ms === null)
+		return "No data yet"
+	if (ms < 1000)
+		return `${Math.round(ms)} ms`
+	return `${(ms / 1000).toFixed(2)} s`
+}
+
 const isValidInterval = (value: string) => {
 	if (!/^\d+$/.test(value))
 		return false
@@ -95,7 +104,6 @@ const isPrivateHost = (value: string) => {
 }
 
 const Services = ({ user }: { user: User }) => {
-	const router = useRouter()
 	const pathname = usePathname()
 	const searchParams = useSearchParams()
 	const rawPage = parseInt(searchParams.get("page") ?? "", 10)
@@ -134,6 +142,14 @@ const Services = ({ user }: { user: User }) => {
 		else
 			params.delete("page")
 		return `${pathname}?${params.toString()}`
+	}
+
+	const navigate = (nextPage: number, nextFilter: keyof(typeof filter_labels), replace: boolean = false) => {
+		const next = buildUrl(nextPage, nextFilter)
+		if (replace)
+			window.history.replaceState(null, "", next)
+		else
+			window.history.pushState(null, "", next)
 	}
 
 	useGSAP(() => {
@@ -190,7 +206,7 @@ const Services = ({ user }: { user: User }) => {
 				}
 				if (page > data.total_pages)
 				{
-					router.replace(buildUrl(data.total_pages, filter), { scroll: false })
+					navigate(data.total_pages, filter, true)
 					return
 				}
 				cache.current[key] = { services: data.services, total_pages: data.total_pages }
@@ -214,9 +230,18 @@ const Services = ({ user }: { user: User }) => {
 
 	useEffect(() => {
 		const source = new EventSource(`${process.env.NEXT_PUBLIC_BACKEND_URL}/services/stream`, { withCredentials: true })
+		let opened = false
+		source.onopen = () => {
+			if (opened)
+			{
+				cache.current = {}
+				setRefresh((r) => r + 1)
+			}
+			opened = true
+		}
 		source.onmessage = (e) => {
 			const update = JSON.parse(e.data)
-			const apply = (list: Service[]) => list.map((s) => (s.id === update.id ? { ...s, status: update.status, last_checked_at: update.last_checked_at } : s))
+			const apply = (list: Service[]) => list.map((s) => (s.id === update.id ? { ...s, status: update.status, last_checked_at: update.last_checked_at, avg_response_ms: update.avg_response_ms } : s))
 			for (const key of Object.keys(cache.current))
 				cache.current[key] = { ...cache.current[key], services: apply(cache.current[key].services) }
 			setServices(apply)
@@ -322,7 +347,7 @@ const Services = ({ user }: { user: User }) => {
 				setRefresh((r) => r + 1)
 			else
 			{
-				router.push(buildUrl(1, "ALL"), { scroll: false })
+				navigate(1, "ALL")
 				setRefresh((r) => r + 1)
 			}
 			setModalOpen(false)
@@ -385,7 +410,7 @@ const Services = ({ user }: { user: User }) => {
 			</div>
 			<div data-services className="flex flex-wrap gap-2">
 				{(Object.keys(filter_labels) as (keyof typeof filter_labels)[]).map((key) => (
-					<button key={key} onClick={() => router.push(buildUrl(1, key), { scroll: false })} className={`cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${filter === key ? "border-white/30 bg-white/10 text-white" : "border-white/10 text-neutral-400 hover:bg-white/5 hover:text-white"}`}>
+					<button key={key} onClick={() => navigate(1, key)} className={`cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${filter === key ? "border-white/30 bg-white/10 text-white" : "border-white/10 text-neutral-400 hover:bg-white/5 hover:text-white"}`}>
 						{filter_labels[key]}
 					</button>
 				))}
@@ -420,6 +445,7 @@ const Services = ({ user }: { user: User }) => {
 									<a href={service.url} target="_blank" rel="noopener noreferrer" className="inline-block max-w-full truncate align-top text-sm text-neutral-400 transition-colors hover:text-white hover:underline">
 										{service.url}
 									</a>
+									<p className="text-xs text-neutral-500">Avg response: <span className="text-neutral-300">{formatResponse(service.avg_response_ms)}</span></p>
 								</div>
 								<div className="flex items-center justify-between gap-3 border-t border-white/10 bg-white/2 px-5 py-3">
 									<div className="flex min-w-0 items-center gap-3 text-xs text-neutral-500">
@@ -445,11 +471,11 @@ const Services = ({ user }: { user: User }) => {
 			)}
 			{totalPages > 1 && (
 				<div className="flex items-center justify-center gap-3">
-					<button onClick={() => router.push(buildUrl(page - 1, filter), { scroll: false })} disabled={page === 1 || loading} className="cursor-pointer rounded-md border border-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40">
+					<button onClick={() => navigate(page - 1, filter)} disabled={page === 1 || loading} className="cursor-pointer rounded-md border border-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40">
 						Previous
 					</button>
 					<span className="text-sm text-neutral-400">Page {page} of {totalPages}</span>
-					<button onClick={() => router.push(buildUrl(page + 1, filter), { scroll: false })} disabled={page === totalPages || loading} className="cursor-pointer rounded-md border border-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40">
+					<button onClick={() => navigate(page + 1, filter)} disabled={page === totalPages || loading} className="cursor-pointer rounded-md border border-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40">
 						Next
 					</button>
 				</div>

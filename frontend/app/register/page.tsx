@@ -2,7 +2,11 @@ import Link from "next/link"
 import { IconBrandGithub, IconBrandGoogle } from "@tabler/icons-react"
 import Animate from "@/components/Animate"
 
-export const metadata = { title: "Supalert | Get started" }
+export const metadata = {
+	title: "Get started",
+	description: "Sign up for Supalert with Google or GitHub and start monitoring your websites in under a minute.",
+	alternates: { canonical: "/register" },
+}
 
 export default function page() {
 	return (

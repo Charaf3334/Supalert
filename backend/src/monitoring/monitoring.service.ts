@@ -4,6 +4,7 @@ import type { monitors } from '@prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
 import { isBlockedUrl } from '../utils/blocked_url'
 import { Subject } from 'rxjs'
+import { Prisma } from '@prisma/client'
 
 export interface MonitorUpdate 
 {
@@ -11,6 +12,7 @@ export interface MonitorUpdate
     user_id: string
     status: string
     last_checked_at: Date
+    avg_response_ms: number | null
 }
 
 @Injectable()
@@ -20,12 +22,14 @@ export class MonitoringService {
     private monitorsToTake: number
     private timeout: number
     public updates: Subject<MonitorUpdate>
+    private maxSamples: number
 
     constructor(private prisma: PrismaService) {
         this.running = false
         this.updates = new Subject<MonitorUpdate>()
         this.monitorsToTake = 50
         this.timeout = 10000
+        this.maxSamples = 100
     }
 
     @Interval(30000) // 30 seconds
@@ -56,42 +60,53 @@ export class MonitoringService {
     }
 
     private async checkService(monitor: monitors) {
-        const up = await this.isUp(monitor.url)
+        const { up, responseMs } = await this.isUp(monitor.url)
         const status = up ? 'UP' : 'DOWN'
         const now = new Date()
+        const data: Prisma.monitorsUpdateManyMutationInput = {
+            status,
+            last_checked_at: now,
+            next_check_at: new Date(now.getTime() + monitor.interval_minutes * 60_000),
+        }
+        let avg = monitor.avg_response_ms
+        if (responseMs !== null)
+        {
+            const samples = Math.min(monitor.response_samples, this.maxSamples)
+            avg = ((monitor.avg_response_ms ?? 0) * samples + responseMs) / (samples + 1)
+            data.avg_response_ms = avg
+            data.response_samples = samples + 1
+        }
         const result = await this.prisma.monitors.updateMany({
             where: { 
                 id: monitor.id, 
                 url: monitor.url 
             },
-            data: {
-                status,
-                last_checked_at: now,
-                next_check_at: new Date(now.getTime() + monitor.interval_minutes * 60_000),
-            },
+            data,
         })
         if (result.count === 0)
             return
-        this.updates.next({ id: monitor.id, user_id: monitor.user_id, status, last_checked_at: now })
+        this.updates.next({ id: monitor.id, user_id: monitor.user_id, status, last_checked_at: now, avg_response_ms: avg })
         if (status === 'DOWN' && monitor.status !== 'DOWN')
             await this.notifyDown(monitor)
     }
 
-    private async isUp(url: string) {
+    private async isUp(url: string): Promise<{ up: boolean, responseMs: number | null }> {
         try
         {
             if (await isBlockedUrl(url))
-                return false
+                return { up: false, responseMs: null }
+            const start = performance.now()
             const res = await fetch(url, {
                 redirect: 'manual',
                 signal: AbortSignal.timeout(this.timeout),
             })
+            const responseMs = performance.now() - start
             res.body?.cancel()
-            return res.status < 500
+            return { up: res.status < 500, responseMs }
         }
         catch
         {
-            return false
+            return { up: false, responseMs: null }
         }
     }
 

@@ -1,6 +1,15 @@
 import Animate from "@/components/Animate"
 
-export const metadata = { title: "Supalert | Privacy Policy" }
+export const metadata = {
+	title: "Privacy Policy",
+	description: "What data Supalert collects, how it is used to monitor your services and send alerts, and how you can delete it.",
+	alternates: { canonical: "/privacy" },
+	openGraph: {
+		title: "Privacy Policy | Supalert",
+		description: "What data Supalert collects, how it is used to monitor your services and send alerts, and how you can delete it.",
+		url: "/privacy",
+	},
+}
 
 const sections = [
 	{
@@ -33,7 +42,7 @@ const sections = [
 	},
 	{
 		title: "Contact",
-		text: "Questions about your data? Email contact@supalert.co.",
+		text: `Questions about your data? Email contact@${process.env.NEXT_PUBLIC_DOMAIN_NAME}.`,
 	},
 ]
 
