@@ -122,7 +122,7 @@ export class UploadService {
 			const url = await this.storeImage(file.buffer)
 			await this.prisma.users.update({ where: { id: userId }, data: { avatar_url: url } })
 			await this.removeByUrl(user.avatar_url).catch(() => undefined)
-			return res.status(201).json({ success: true, message: 'The profile image has been updated successfully' })
+			return res.status(201).json({ success: true, message: 'The profile image has been updated successfully', avatar_url: url })
 		}
 		catch
 		{

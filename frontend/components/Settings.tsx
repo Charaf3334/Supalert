@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import gsap from "gsap"
@@ -26,8 +26,16 @@ const cropImage = (src: string, area: Area): Promise<File> => new Promise((resol
 	img.src = src
 })
 
+const preloadImage = (src: string): Promise<void> => new Promise((resolve) => {
+	const img = new Image()
+	img.onload = () => resolve()
+	img.onerror = () => resolve()
+	img.src = src
+})
+
 const Settings = ({ user }: { user: User }) => {
 	const router = useRouter()
+	const [refreshing, startRefresh] = useTransition()
 	const ref = useRef<HTMLDivElement>(null)
 	const fileInput = useRef<HTMLInputElement>(null)
 	const [file, setFile] = useState<File | null>(null)
@@ -45,9 +53,10 @@ const Settings = ({ user }: { user: User }) => {
 	const [croppedArea, setCroppedArea] = useState<Area | null>(null)
 	const [removing, setRemoving] = useState<boolean>(false)
 	const [removeModalOpen, setRemoveModalOpen] = useState<boolean>(false)
+	const [removed, setRemoved] = useState<boolean>(false)
 	const closing = useRef<boolean>(false)
 
-	const avatarSrc = preview || user.avatar_url
+	const avatarSrc = removed ? null : (preview || user.avatar_url)
 
 	useGSAP(() => {
 		const mm = gsap.matchMedia()
@@ -96,6 +105,11 @@ const Settings = ({ user }: { user: User }) => {
 		window.addEventListener("keydown", onKeyDown)
 		return () => window.removeEventListener("keydown", onKeyDown)
 	}, [removeModalOpen, removing])
+
+	useEffect(() => {
+		setPreview(null)
+		setRemoved(false)
+	}, [user.avatar_url])
 
 	const animateOut = (onDone: () => void) => {
 		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -203,9 +217,11 @@ const Settings = ({ user }: { user: User }) => {
 				toast.error(data.message)
 				return
 			}
+			if (data.avatar_url)
+				await preloadImage(data.avatar_url)
 			toast.success(data.message)
 			setFile(null)
-			router.refresh()
+			startRefresh(() => router.refresh())
 		}
 		catch
 		{
@@ -236,8 +252,9 @@ const Settings = ({ user }: { user: User }) => {
 			toast.success(data.message)
 			setFile(null)
 			setPreview(null)
+			setRemoved(true)
 			hideRemove()
-			router.refresh()
+			startRefresh(() => router.refresh())
 		}
 		catch
 		{
@@ -344,12 +361,12 @@ const Settings = ({ user }: { user: User }) => {
 				</div>
 				<div className="flex justify-end gap-2 border-t border-white/10 bg-white/2 px-6 py-3">
 					{user.avatar_url && (
-						<button onClick={() => setRemoveModalOpen(true)} disabled={removing || uploading} className="cursor-pointer rounded-md border border-white/10 px-4 py-2 text-sm text-neutral-300 transition-colors hover:bg-red-500/10 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-40">
+						<button onClick={() => setRemoveModalOpen(true)} disabled={removing || uploading || refreshing} className="cursor-pointer rounded-md border border-white/10 px-4 py-2 text-sm text-neutral-300 transition-colors hover:bg-red-500/10 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-40">
 							Remove picture
 						</button>
 					)}
-					<button onClick={uploadAvatar} disabled={!file || uploading || removing} className="cursor-pointer rounded-md bg-brand-light px-4 py-2 text-sm font-medium text-black transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
-						{uploading ? "Saving..." : "Save new picture"}
+					<button onClick={uploadAvatar} disabled={!file || uploading || removing || refreshing} className="cursor-pointer rounded-md bg-brand-light px-4 py-2 text-sm font-medium text-black transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
+						{uploading || refreshing ? "Saving..." : "Save new picture"}
 					</button>
 				</div>
 			</section>
