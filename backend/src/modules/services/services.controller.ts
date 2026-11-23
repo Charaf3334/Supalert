@@ -7,6 +7,8 @@ import { UpdateServiceDto } from './dto/update-service.dto'
 import { Sse } from '@nestjs/common'
 import { filter, map } from 'rxjs'
 import { MonitoringService } from '../../monitoring/monitoring.service'
+import { ThrottlerGuard_ } from '../../guards/throttler.guard'
+import { Throttle } from '@nestjs/throttler'
 
 @Controller('services')
 export class ServicesController {
@@ -21,6 +23,14 @@ export class ServicesController {
 
     @Post('/')
     @UseGuards(AuthGuard)
+    @UseGuards(ThrottlerGuard_)
+    @Throttle({
+        default: {
+            limit: 50,
+            ttl: 10 * 60000,
+            blockDuration: 5 * 60000
+        }
+    })
     public createService(@Req() req: Request, @Res() res: Response, @Body() body: CreateServiceDto) {
         return this.servicesService.createService(req, res, body)
     }

@@ -4,12 +4,13 @@ import { AppService } from './app.service'
 import { ConfigModule } from '@nestjs/config'
 import { validateEnv } from './config/validate.env'
 import { PrismaModule } from './prisma/prisma.module'
-import { AuthModule } from './modules/auth/auth.module';
+import { AuthModule } from './modules/auth/auth.module'
 import { BlacklisterModule } from './cache/blacklister.module'
-import { ServicesModule } from './modules/services/services.module';
+import { ServicesModule } from './modules/services/services.module'
 import { ScheduleModule } from '@nestjs/schedule'
 import { MonitoringModule } from './monitoring/monitoring.module'
-import { ContactModule } from './modules/contact/contact.module';
+import { ContactModule } from './modules/contact/contact.module'
+import { EmailsModule } from './emails/emails.module'
 
 @Module({
 	imports: [
@@ -23,7 +24,8 @@ import { ContactModule } from './modules/contact/contact.module';
 		BlacklisterModule,
 		ServicesModule,
 		MonitoringModule,
-		ContactModule
+		ContactModule,
+		EmailsModule
 	],
 	controllers: [AppController],
 	providers: [AppService],

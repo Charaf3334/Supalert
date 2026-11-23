@@ -11,15 +11,15 @@ export const metadata = {
 	alternates: { canonical: "/" },
 	openGraph: {
 		title: "Supalert | Website uptime monitoring with email alerts",
-		description: "Supalert watches your websites, APIs and health endpoints and emails you the moment one goes down. Add a URL, pick an interval, and know before your users do.",
+		description: "Supalert watches your websites, APIs and health endpoints, shows their status in real time and emails you the moment one goes down. Add a URL, pick an interval, and know before your users do.",
 		url: "/",
 	},
 }
 
 const steps = [
 	{ icon: IconLink, title: "Add a URL", text: "Paste the address of any website or API you want to watch." },
-	{ icon: IconActivity, title: "We keep checking", text: "Supalert requests it regularly and records how long it takes to respond." },
-	{ icon: IconMail, title: "Get an email", text: "If it fails or stops responding, you get an alert right away." },
+	{ icon: IconActivity, title: "We keep checking", text: "Supalert requests it regularly and records how long it takes to respond. Your dashboard updates in real time." },
+	{ icon: IconMail, title: "Get an email", text: "If it fails or stops responding, you get an alert right away, and another one when it's back up." },
 ]
 
 const status_text = {
@@ -115,7 +115,7 @@ export default function page() {
 				<div data-reveal>
 					<h2 className="text-2xl font-semibold tracking-tight md:text-3xl">Hear about it first.</h2>
 					<p className="mt-3 max-w-md text-neutral-400">
-						When a service goes down, the alert lands in your inbox, so you can fix it before your users start asking.
+						When a service goes down, the alert lands in your inbox, so you can fix it before your users start asking. When it recovers, you hear about that too.
 					</p>
 				</div>
 				<div data-reveal className="overflow-hidden rounded-lg border border-white/10 bg-white/2">

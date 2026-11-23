@@ -80,6 +80,8 @@ export class ServicesService {
             if (!current)
                 return res.status(404).json({success: false, message: 'Service not found'})
             const urlChanged = body.url !== undefined && body.url !== current.url
+            const resumed = current.is_paused && body.is_paused === false
+            const reset = urlChanged || resumed
             const intervalChanged = body.interval_minutes !== undefined && body.interval_minutes !== current.interval_minutes
             const rescheduled = intervalChanged ? (current.last_checked_at ? new Date(current.last_checked_at.getTime() + body.interval_minutes! * 60_000) : new Date()) : undefined
             const monitor = await this.prisma.monitors.update({
@@ -89,9 +91,10 @@ export class ServicesService {
                     url: body.url,
                     interval_minutes: body.interval_minutes,
                     is_paused: body.is_paused,
-                    status: urlChanged ? 'PENDING' : undefined,
+                    status: reset ? 'PENDING' : undefined,
+                    down_since: reset ? null : undefined,
+                    next_check_at: reset ? new Date() : rescheduled,
                     last_checked_at: urlChanged ? null : undefined,
-                    next_check_at: urlChanged ? new Date() : rescheduled,
                     avg_response_ms: urlChanged ? null : undefined,
                     response_samples: urlChanged ? 0 : undefined,
                     favicon_url: urlChanged ? null : undefined

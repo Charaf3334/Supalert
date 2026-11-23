@@ -7,11 +7,11 @@ import Computer from "@/components/Computer"
 
 export const metadata = {
 	title: "Features",
-	description: "Monitor any URL, set your own check interval, see live status and response times, and get email alerts the moment a service goes down.",
+	description: "Monitor any URL, set your own check interval, watch status and response times update in real time, and get email alerts the moment a service goes down.",
 	alternates: { canonical: "/features" },
 	openGraph: {
 		title: "Features | Supalert",
-		description: "Monitor any URL, set your own check interval, see live status and response times, and get email alerts the moment a service goes down.",
+		description: "Monitor any URL, set your own check interval, watch status and response times update in real time, and get email alerts the moment a service goes down.",
 		url: "/features",
 	},
 }
@@ -19,7 +19,7 @@ export const metadata = {
 const features = [
 	{ icon: IconLink, title: "Monitor any URL", text: "Websites, APIs, health endpoints. If it has a public http or https address, Supalert can watch it." },
 	{ icon: IconClock, title: "Your own interval", text: "Checks run every 5 minutes by default. Pick anything from 1 to 1440 minutes for each service." },
-	{ icon: IconRefresh, title: "Live status", text: "Status and last-checked time update on your dashboard as each check finishes. No refreshing." },
+	{ icon: IconRefresh, title: "Real-time dashboard", text: "Status, last-checked time and response times update on your dashboard the moment each check finishes. No refreshing, no waiting." },
 	{ icon: IconGauge, title: "Average response time", text: "Every service shows its average response time, so you notice a service slowing down before it fails." },
 	{ icon: IconMail, title: "Email alerts", text: "When a service goes down, you get an email right away, not when a customer complains." },
 	{ icon: IconPlayerPause, title: "Pause and resume", text: "Doing maintenance? Pause a service so it stops checking and stops alerting, then resume it any time." },

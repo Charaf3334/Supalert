@@ -5,11 +5,11 @@ import { FiInfo } from "react-icons/fi"
 
 export const metadata = {
 	title: "Documentation",
-	description: "How to add services, understand statuses, set up alert emails and manage your Supalert account.",
+	description: "How to add services, follow their status in real time, set up alert emails and manage your Supalert account.",
 	alternates: { canonical: "/docs" },
 	openGraph: {
 		title: "Documentation | Supalert",
-		description: "How to add services, understand statuses, set up alert emails and manage your Supalert account.",
+		description: "How to add services, follow their status in real time, set up alert emails and manage your Supalert account.",
 		url: "/docs",
 	},
 }
@@ -105,13 +105,13 @@ export default function page() {
 						<p>To change a service later, click the pencil icon on its card. To stop monitoring it for good, click the trash icon and confirm.</p>
 					</Section>
 					<Section id="dashboard" title="Your dashboard">
-						<p>Each service is a card that shows:</p>
+						<p>Your dashboard is <strong>real time</strong>. Each service is a card that shows:</p>
 						<ul className="list-disc space-y-1 pl-5 marker:text-neutral-600">
 							<li>Its name, URL and current status</li>
 							<li>Its average response time</li>
 							<li>How often it is checked and when it was last checked</li>
 						</ul>
-						<p>Cards update live as checks finish, so you never need to refresh the page.</p>
+						<p>Cards update the moment each check finishes, so you never need to refresh the page. A service that goes down turns red as soon as the check fails.</p>
 						<p>
 							Use the filters above the cards to show <strong>All</strong> services or only the ones that are Checking, Operational, Down or Paused. If you have many services, they are split into pages.
 						</p>
@@ -134,7 +134,9 @@ export default function page() {
 						</div>
 					</Section>
 					<Section id="alerts" title="Alerts">
-						<p>When a service goes down, Supalert sends an email to your <strong>alert email</strong>. You get one email when it goes down, not one for every failed check.</p>
+						<p>
+							Supalert sends an email to your <strong>alert email</strong> when a service goes down, and another one when it is back up, including how long it was down. You never get one email per failed check, only when the status changes.
+						</p>
 						<p>
 							By default, the alert email is the address you signed in with. To change it, open <strong>Settings</strong>, edit <strong>Alert email</strong> and click <strong>Save new email</strong>. You can use a team inbox or an on-call mailbox without changing your login email.
 						</p>

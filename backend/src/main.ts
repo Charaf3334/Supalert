@@ -3,7 +3,7 @@ import { AppModule } from './app.module'
 import { NestExpressApplication } from '@nestjs/platform-express'
 import { ConfigService } from '@nestjs/config'
 import { Request, Response, NextFunction } from 'express'
-import { getClientIp } from './config/client.ip'
+import { getClientIp } from './utils/client.ip'
 import cookieParser from 'cookie-parser'
 import { ValidationPipe } from '@nestjs/common'
 
@@ -27,10 +27,13 @@ async function bootstrap() {
 		],
 		methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
 		credentials: true,
+		exposedHeaders: ['Retry-After'],
 	})
 
 	if (env.get<string>('ENV') === 'production')
 	{
+		app.set('trust proxy', 1)
+
 		app.use((req: Request, res: Response, next: NextFunction) => {
 			const now = new Date()
 			const formatted = now.toISOString().replace('T', ' ').replace(/\.\d+Z$/, '')

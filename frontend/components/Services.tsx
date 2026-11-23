@@ -10,6 +10,7 @@ import Input from "@/components/Input"
 import { User } from "@/lib/auth"
 import ServicesSkeleton from "./ServicesSkeleton"
 import ServiceFavicon from "./ServiceFavicon"
+import { formatWaiting } from "@/lib/formatWaiting"
 
 gsap.registerPlugin(useGSAP)
 
@@ -24,6 +25,7 @@ interface Service
 	last_checked_at: string | null
 	avg_response_ms: number | null
 	favicon_url: string | null
+	down_since: string | null
 }
 
 interface CachedPage
@@ -63,6 +65,17 @@ const timeAgo = (date: string | null) => {
 	if (hours < 24)
 		return `Checked ${hours} h ago`
 	return `Checked ${Math.floor(hours / 24)} d ago`
+}
+
+const downFor = (date: string) => {
+	const minutes = Math.max(1, Math.floor((Date.now() - new Date(date).getTime()) / 60_000))
+	if (minutes < 60)
+		return `${minutes} min`
+	const hours = Math.floor(minutes / 60)
+	if (hours < 24)
+		return minutes % 60 ? `${hours} h ${minutes % 60} min` : `${hours} h`
+	const days = Math.floor(hours / 24)
+	return hours % 24 ? `${days} d ${hours % 24} h` : `${days} d`
 }
 
 const formatResponse = (ms: number | null) => {
@@ -245,7 +258,7 @@ const Services = ({ user }: { user: User }) => {
 		}
 		source.onmessage = (e) => {
 			const update = JSON.parse(e.data)
-			const apply = (list: Service[]) => list.map((s) => (s.id === update.id ? { ...s, status: update.status, last_checked_at: update.last_checked_at, avg_response_ms: update.avg_response_ms, favicon_url: update.favicon_url } : s))
+			const apply = (list: Service[]) => list.map((s) => (s.id === update.id ? { ...s, status: update.status, last_checked_at: update.last_checked_at, avg_response_ms: update.avg_response_ms, favicon_url: update.favicon_url, down_since: update.down_since } : s))
 			for (const key of Object.keys(cache.current))
 				cache.current[key] = { ...cache.current[key], services: apply(cache.current[key].services) }
 			setServices(apply)
@@ -255,7 +268,7 @@ const Services = ({ user }: { user: User }) => {
 	}, [])
 
 	useEffect(() => {
-		const id = window.setInterval(() => setTick((t) => t + 1), 30_000)
+		const id = window.setInterval(() => setTick((t) => t + 1), 10000)
 		return () => window.clearInterval(id)
 	}, [])
 
@@ -374,6 +387,12 @@ const Services = ({ user }: { user: User }) => {
 					is_paused: editing ? paused : undefined,
 				}),
 			})
+			if (res.status === 429)
+			{
+				const seconds = parseInt(res.headers.get("Retry-After") ?? "", 10)
+				toast.error(Number.isFinite(seconds) && seconds > 0 ? `Too many requests. Please try again in ${formatWaiting(seconds)}.` : "Too many requests. Please try again in a few minutes.")
+				return
+			}
 			const data = await res.json()
 			if (!res.ok)
 			{
@@ -487,6 +506,9 @@ const Services = ({ user }: { user: User }) => {
 										{service.url}
 									</a>
 									<p className="text-xs text-neutral-500">Avg response: <span className="text-neutral-300">{formatResponse(service.avg_response_ms)}</span></p>
+									{badge === "DOWN" && service.down_since && (
+										<p className="text-xs text-neutral-500">Down for <span className="text-red-500">{downFor(service.down_since)}</span></p>
+									)}
 								</div>
 								<div className="flex items-center justify-between gap-3 border-t border-white/10 bg-white/2 px-5 py-3">
 									<div className="flex min-w-0 items-center gap-3 text-xs text-neutral-500">

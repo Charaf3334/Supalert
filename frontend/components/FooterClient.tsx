@@ -7,6 +7,7 @@ import { IconSend } from "@tabler/icons-react"
 import Logo from "@/components/Logo"
 import Input from "@/components/Input"
 import { usePathname } from "next/navigation"
+import { formatWaiting } from "@/lib/formatWaiting"
 
 const currentYear = new Date().getFullYear()
 const MaxMessage = 2000
@@ -48,6 +49,12 @@ export default function FooterClient({ userEmail }: { userEmail: string | null }
 				credentials: "include",
 				body: JSON.stringify({ email: finalEmail, message }),
 			})
+			if (res.status === 429)
+			{
+				const seconds = parseInt(res.headers.get("Retry-After") ?? "", 10)
+				toast.error(Number.isFinite(seconds) && seconds > 0 ? `Too many messages. Please try again in ${formatWaiting(seconds)}.` : "Too many messages. Please try again in a few minutes.")
+				return
+			}
 			if (!res.ok)
 				throw new Error()
 			setEmail("")
@@ -73,7 +80,7 @@ export default function FooterClient({ userEmail }: { userEmail: string | null }
 				<div>
 					<h3 className="font-medium">Contact us</h3>
 					<p className="mt-2 max-w-sm text-sm text-neutral-400">
-						Have a question? Send us a message and we’ll get back to you{userEmail ? <> at <span className="text-neutral-300">{userEmail}</span></> : " by email"}.
+						Have a question? Send us a message and we’ll get back to you{userEmail ? <> at <span className="text-neutral-300">{userEmail}</span></> : " by email"}. You can also write to us directly at <a href={`mailto:contact@${process.env.NEXT_PUBLIC_DOMAIN_NAME}`} className="text-neutral-300 transition-colors hover:text-white hover:underline">{`contact@${process.env.NEXT_PUBLIC_DOMAIN_NAME}`}</a>.
 					</p>
 				</div>
 				<form onSubmit={handleSubmit} noValidate className="space-y-3">
