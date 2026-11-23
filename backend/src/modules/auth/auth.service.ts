@@ -58,6 +58,7 @@ export class AuthService {
 			secure: this.env.get<string>('ENV') === 'production',
 			sameSite: 'lax',
 			maxAge: 10 * 60 * 1000,
+			domain: this.env.get<string>('ENV') === 'production' ? '.supalert.co' : undefined,
 		})
 		const url = this.googleClient.generateAuthUrl({
 			scope: ['openid', 'email', 'profile'],
@@ -69,7 +70,7 @@ export class AuthService {
 	public async googleCallback(req: Request, res: Response) {
 		const { code, state, error } = req.query as Record<string, string | undefined>
 		const savedState = req.cookies?.google_oauth_state
-		res.clearCookie('google_oauth_state')
+		res.clearCookie('google_oauth_state', { domain: this.env.get<string>('ENV') === 'production' ? '.supalert.co' : undefined })
 		if (error || !code || !state || !savedState || state !== savedState)
 			return res.status(400).json({success: false, message: 'Invalid google login request'})
 		try
@@ -98,6 +99,7 @@ export class AuthService {
 				secure: this.env.get<string>('ENV') === 'production',
 				sameSite: 'lax',
 				maxAge: 7 * 24 * 60 * 60 * 1000,
+				domain: this.env.get<string>('ENV') === 'production' ? '.supalert.co' : undefined,
 			})
 			return res.redirect(this.env.get<string>('FRONTEND_URL')!)
 		}
@@ -114,6 +116,7 @@ export class AuthService {
 			secure: this.env.get<string>('ENV') === 'production',
 			sameSite: 'lax',
 			maxAge: 10 * 60 * 1000,
+			domain: this.env.get<string>('ENV') === 'production' ? '.supalert.co' : undefined,
 		})
 		const params = new URLSearchParams({
 			client_id: this.env.get<string>('GITHUB_CLIENT_ID')!,
@@ -127,7 +130,7 @@ export class AuthService {
 	public async githubCallback(req: Request, res: Response) {
 		const { code, state, error } = req.query as Record<string, string | undefined>
 		const savedState = req.cookies?.github_oauth_state
-		res.clearCookie('github_oauth_state')
+		res.clearCookie('github_oauth_state', { domain: this.env.get<string>('ENV') === 'production' ? '.supalert.co' : undefined })
 		if (error || !code || !state || !savedState || state !== savedState)
 			return res.status(400).json({success: false, message: 'Invalid github login request'})
 		try
@@ -174,6 +177,7 @@ export class AuthService {
 				secure: this.env.get<string>('ENV') === 'production',
 				sameSite: 'lax',
 				maxAge: 7 * 24 * 60 * 60 * 1000,
+				domain: this.env.get<string>('ENV') === 'production' ? '.supalert.co' : undefined,
 			})
 			return res.redirect(this.env.get<string>('FRONTEND_URL')!)
 		}
@@ -188,7 +192,7 @@ export class AuthService {
 		const payload = req.user
 		if (token && payload?.exp)
 			this.blacklister.add(token, payload.exp)
-		res.clearCookie('access_token')
+		res.clearCookie('access_token', { domain: this.env.get<string>('ENV') === 'production' ? '.supalert.co' : undefined })
 		return res.status(200).json({success: true, message: 'Logged out succesfully'})
 	}
 
@@ -235,7 +239,7 @@ export class AuthService {
 			const token = req.token
 			if (token && req.user.exp)
 				this.blacklister.add(token, req.user.exp)
-			res.clearCookie('access_token')
+			res.clearCookie('access_token', { domain: this.env.get<string>('ENV') === 'production' ? '.supalert.co' : undefined })
 			return res.status(200).json({success: true, message: 'Account deleted successfully'})
 		}
 		catch
