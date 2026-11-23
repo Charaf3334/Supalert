@@ -120,6 +120,13 @@ export default function page() {
 				</div>
 			</section>
 			<section className="grid items-center gap-10 border-t border-white/10 py-24 md:grid-cols-2">
+				<div data-reveal className="md:order-last">
+					<IconAt size={22} stroke={1.5} className="text-brand-light" />
+					<h2 className="mt-5 text-2xl font-semibold tracking-tight md:text-3xl">Alerts where you want them.</h2>
+					<p className="mt-3 max-w-md text-neutral-400">
+						By default, alerts go to the address you signed in with. Point them to a team inbox or an on-call mailbox from Settings, without changing your login email.
+					</p>
+				</div>
 				<div data-reveal className="overflow-hidden rounded-lg border border-white/10 bg-white/2 md:order-first">
 					<div className="border-b border-white/10 px-6 py-4">
 						<p className="text-sm font-medium text-white">Alert email</p>
@@ -134,13 +141,6 @@ export default function page() {
 					<div className="flex justify-end border-t border-white/10 bg-white/2 px-6 py-3">
 						<span className="rounded-md bg-brand-light px-4 py-2 text-sm font-medium text-black">Save new email</span>
 					</div>
-				</div>
-				<div data-reveal className="md:order-last">
-					<IconAt size={22} stroke={1.5} className="text-brand-light" />
-					<h2 className="mt-5 text-2xl font-semibold tracking-tight md:text-3xl">Alerts where you want them.</h2>
-					<p className="mt-3 max-w-md text-neutral-400">
-						By default, alerts go to the address you signed in with. Point them to a team inbox or an on-call mailbox from Settings, without changing your login email.
-					</p>
 				</div>
 			</section>
 			<section className="border-t border-white/10 py-24">
