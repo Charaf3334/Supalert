@@ -56,11 +56,17 @@ export class UploadService {
 
 	private storeImage(input: Buffer) {
 		return this.enqueue(async () => {
-			const buffer = await sharp(input, { limitInputPixels: 16_000_000, sequentialRead: true })
-				.rotate()
-				.resize({ width: 512, height: 512, fit: 'cover', position: 'centre', withoutEnlargement: true })
-				.webp({ quality: 80, effort: 2 })
-				.toBuffer()
+			const image = sharp(input, { limitInputPixels: 16_000_000, sequentialRead: true })
+			const meta = await image.metadata()
+			let buffer = input
+			if (meta.format !== 'webp' || meta.width !== 512 || meta.height !== 512 || (meta.orientation ?? 1) > 1)
+			{
+				buffer = await image
+					.rotate()
+					.resize({ width: 512, height: 512, fit: 'cover', position: 'centre', withoutEnlargement: true })
+					.webp({ quality: 80, effort: 2 })
+					.toBuffer()
+			}
 			const filename = `${randomUUID()}.webp`
 			const { error } = await this.supabase.storage.from(this.bucketName).upload(filename, buffer, { contentType: 'image/webp', cacheControl: '31536000' })
 			if (error)
@@ -115,7 +121,7 @@ export class UploadService {
 				return res.status(404).json({ success: false, message: 'This user does not exist' })
 			const url = await this.storeImage(file.buffer)
 			await this.prisma.users.update({ where: { id: userId }, data: { avatar_url: url } })
-			this.removeByUrl(user.avatar_url).catch(() => undefined)
+			await this.removeByUrl(user.avatar_url).catch(() => undefined)
 			return res.status(201).json({ success: true, message: 'The profile image has been updated successfully' })
 		}
 		catch
@@ -139,7 +145,7 @@ export class UploadService {
 			if (!user.avatar_url)
 				return res.status(400).json({ success: false, message: "You don't have any profile picture to delete" })
 			await this.prisma.users.update({ where: { id: userId }, data: { avatar_url: null } })
-			this.removeByUrl(user.avatar_url).catch(() => undefined)
+			await this.removeByUrl(user.avatar_url).catch(() => undefined)
 			return res.status(200).json({ success: true, message: 'The profile image has been deleted successfully' })
 		}
 		catch

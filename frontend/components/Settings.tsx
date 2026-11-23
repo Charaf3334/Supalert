@@ -20,7 +20,7 @@ const cropImage = (src: string, area: Area): Promise<File> => new Promise((resol
 		canvas.width = 512
 		canvas.height = 512
 		canvas.getContext("2d")!.drawImage(img, area.x, area.y, area.width, area.height, 0, 0, 512, 512)
-		canvas.toBlob((blob) => blob ? resolve(new File([blob], "avatar.png", { type: "image/png" })) : reject(), "image/png")
+		canvas.toBlob((blob) => blob ? resolve(new File([blob], "avatar.webp", { type: blob.type })) : reject(), "image/webp", 0.8)
 	}
 	img.onerror = reject
 	img.src = src
