@@ -8,6 +8,9 @@ import sharp from 'sharp'
 import { PrismaService } from '../../prisma/prisma.service'
 import { Multer } from 'multer'
 
+sharp.cache(false)
+sharp.concurrency(1)
+
 @Injectable()
 export class UploadService {
 
@@ -15,6 +18,7 @@ export class UploadService {
 	private bucketName = 'images'
 	private publicPrefix: string
 	private supabasePrefix: string
+	private queue: Promise<unknown> = Promise.resolve()
 
 	constructor(private env: ConfigService, private prisma: PrismaService) {
 		this.supabase = createClient(
@@ -23,6 +27,13 @@ export class UploadService {
 		)
 		this.supabasePrefix = this.supabase.storage.from(this.bucketName).getPublicUrl('').data.publicUrl
 		this.publicPrefix = this.env.get<string>('IMAGES_CDN_URL')!
+	}
+
+	private enqueue<T>(task: () => Promise<T>): Promise<T>
+	{
+		const run = this.queue.then(task, task)
+		this.queue = run.catch(() => undefined)
+		return run
 	}
 
 	private validateMagicBytes(buffer: Buffer, mimetype: string) {
@@ -43,17 +54,19 @@ export class UploadService {
 		return ['.png', '.jpeg', '.jpg', '.webp'].includes(extname(filename).toLowerCase())
 	}
 
-	private async storeImage(input: Buffer) {
-		const buffer = await sharp(input, { limitInputPixels: 50_000_000 })
-			.rotate()
-			.resize({ width: 512, height: 512, fit: 'cover', position: 'centre', withoutEnlargement: true })
-			.webp({ quality: 80, effort: 6, smartSubsample: true })
-			.toBuffer()
-		const filename = `${randomUUID()}.webp`
-		const { error } = await this.supabase.storage.from(this.bucketName).upload(filename, buffer, { contentType: 'image/webp' })
-		if (error)
-			throw error
-		return `${this.publicPrefix}${filename}`
+	private storeImage(input: Buffer) {
+		return this.enqueue(async () => {
+			const buffer = await sharp(input, { limitInputPixels: 16_000_000, sequentialRead: true })
+				.rotate()
+				.resize({ width: 512, height: 512, fit: 'cover', position: 'centre', withoutEnlargement: true })
+				.webp({ quality: 80, effort: 2 })
+				.toBuffer()
+			const filename = `${randomUUID()}.webp`
+			const { error } = await this.supabase.storage.from(this.bucketName).upload(filename, buffer, { contentType: 'image/webp', cacheControl: '31536000' })
+			if (error)
+				throw error
+			return `${this.publicPrefix}${filename}`
+		})
 	}
 
 	public async removeByUrl(url: string | null | undefined) {
@@ -93,16 +106,16 @@ export class UploadService {
 			const userId = req.user.id
 			if (!file)
 				return res.status(400).json({ success: false, message: 'No file is being uploaded' })
-			if (!this.checkExtension(file.originalname) || !['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype) || !this.validateMagicBytes(file.buffer, file.mimetype))
-				return res.status(400).json({ success: false, message: 'The uploaded file is not a valid image' })
 			if (file.size > 5 * 1024 * 1024)
 				return res.status(400).json({ success: false, message: 'The max allowed size for an image is 5MB' })
+			if (!this.checkExtension(file.originalname) || !['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype) || !this.validateMagicBytes(file.buffer, file.mimetype))
+				return res.status(400).json({ success: false, message: 'The uploaded file is not a valid image' })
 			const user = await this.prisma.users.findUnique({ where: { id: userId }, select: { avatar_url: true } })
 			if (!user)
 				return res.status(404).json({ success: false, message: 'This user does not exist' })
 			const url = await this.storeImage(file.buffer)
 			await this.prisma.users.update({ where: { id: userId }, data: { avatar_url: url } })
-			await this.removeByUrl(user.avatar_url)
+			this.removeByUrl(user.avatar_url).catch(() => undefined)
 			return res.status(201).json({ success: true, message: 'The profile image has been updated successfully' })
 		}
 		catch
@@ -126,7 +139,7 @@ export class UploadService {
 			if (!user.avatar_url)
 				return res.status(400).json({ success: false, message: "You don't have any profile picture to delete" })
 			await this.prisma.users.update({ where: { id: userId }, data: { avatar_url: null } })
-			await this.removeByUrl(user.avatar_url)
+			this.removeByUrl(user.avatar_url).catch(() => undefined)
 			return res.status(200).json({ success: true, message: 'The profile image has been deleted successfully' })
 		}
 		catch
