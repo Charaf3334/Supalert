@@ -31,7 +31,8 @@ export class AuthService {
 	}
 
 	private async findOrCreateUser(data: { email: string, firstname: string, lastname: string, pictureUrl?: string | null, provider: 'GOOGLE' | 'GITHUB'}) {
-		const existing = await this.prisma.users.findUnique({ where: { 
+		const existing = await this.prisma.users.findUnique({ 
+			where: { 
 				email: data.email 
 			} 
 		})

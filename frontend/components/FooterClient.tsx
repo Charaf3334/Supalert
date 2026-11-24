@@ -82,6 +82,9 @@ export default function FooterClient({ userEmail }: { userEmail: string | null }
 					<p className="mt-2 max-w-sm text-sm text-neutral-400">
 						Have a question? Send us a message and we’ll get back to you{userEmail ? <> at <span className="text-neutral-300">{userEmail}</span></> : " by email"}. You can also write to us directly at <a href={`mailto:contact@${process.env.NEXT_PUBLIC_DOMAIN_NAME}`} className="text-neutral-300 transition-colors hover:text-white hover:underline">{`contact@${process.env.NEXT_PUBLIC_DOMAIN_NAME}`}</a>.
 					</p>
+					<p className="mt-3 max-w-sm text-xs text-neutral-500">
+						Thanks for keeping it to one message. Repeated sends may temporarily limit the form.
+					</p>
 				</div>
 				<form onSubmit={handleSubmit} noValidate className="space-y-3">
 					{!userEmail && (

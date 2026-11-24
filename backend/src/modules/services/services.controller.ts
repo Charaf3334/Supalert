@@ -22,11 +22,10 @@ export class ServicesController {
     }
 
     @Post('/')
-    @UseGuards(AuthGuard)
-    @UseGuards(ThrottlerGuard_)
+    @UseGuards(AuthGuard, ThrottlerGuard_)
     @Throttle({
         default: {
-            limit: 50,
+            limit: 20,
             ttl: 10 * 60000,
             blockDuration: 5 * 60000
         }
