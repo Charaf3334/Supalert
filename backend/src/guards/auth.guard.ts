@@ -13,7 +13,7 @@ export class AuthGuard implements CanActivate {
         this.JWT_SECRET = this.env.get<string>('JWT_SECRET')!
     }
 
-    async canActivate(context: ExecutionContext) {
+    public async canActivate(context: ExecutionContext) {
         const req = context.switchToHttp().getRequest<Request>()
         const token = req.cookies?.access_token
         if (!token)

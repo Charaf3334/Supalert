@@ -36,7 +36,7 @@ export class ThrottlerGuard_ extends ThrottlerGuard {
         return ms
     }
 
-    async canActivate(context: ExecutionContext) {
+    public async canActivate(context: ExecutionContext) {
         const req = context.switchToHttp().getRequest()
         const res = context.switchToHttp().getResponse()
         const now = Date.now()
