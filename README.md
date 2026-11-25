@@ -1,5 +1,10 @@
 <p align="center">
-  <img src="frontend/app/apple-icon.png" alt="Supalert" width="96" />
+  <img 
+    src="frontend/app/apple-icon.png" 
+    alt="Supalert" 
+    width="96" 
+    style="border-radius: 20px; display: block;" 
+  />
 </p>
 
 <h1 align="center">Supalert</h1>
