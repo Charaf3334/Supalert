@@ -13,6 +13,8 @@ import type { Area } from "react-easy-crop"
 
 gsap.registerPlugin(useGSAP)
 
+const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/webp"]
+
 const cropImage = (src: string, area: Area): Promise<File> => new Promise((resolve, reject) => {
 	const img = new Image()
 	img.onload = () => {
@@ -169,9 +171,9 @@ const Settings = ({ user }: { user: User }) => {
 		e.target.value = ""
 		if (!picked)
 			return
-		if (!picked.type.startsWith("image/"))
+		if (!ALLOWED_TYPES.includes(picked.type))
 		{
-			toast.error("Please choose an image file.")
+			toast.error("Only PNG, JPEG, JPG and WebP images are allowed.")
 			return
 		}
 		if (picked.size > 5 * 1024 * 1024)
@@ -353,7 +355,7 @@ const Settings = ({ user }: { user: User }) => {
 							<IconUpload size={22} stroke={1.5} />
 						</span>
 					</button>
-					<input ref={fileInput} type="file" accept="image/*" onChange={onPickFile} className="hidden" />
+					<input ref={fileInput} type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" onChange={onPickFile} className="hidden" />
 					<div className="text-sm">
 						<p className="text-white">Upload a new picture</p>
 						<p className="mt-1 text-neutral-400">Click the picture to choose an image, then save. Max 5MB.</p>
