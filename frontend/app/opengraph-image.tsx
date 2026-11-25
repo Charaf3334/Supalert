@@ -1,4 +1,6 @@
 import { ImageResponse } from "next/og"
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
 
 export const alt = "Supalert | Website uptime monitoring with email alerts"
 export const size = { width: 1200, height: 630 }
@@ -12,7 +14,12 @@ const services = [
 	{ name: "Checkout", url: "https://shop.example.com", status: "Down", color: "#ef4444", ms: 1240 },
 ]
 
-export default function Image() {
+const font_path = (weight: number) => join(process.cwd(), "node_modules/@fontsource/dm-sans/files", `dm-sans-latin-${weight}-normal.woff`)
+
+export default async function Image() {
+
+	const [regular, semibold] = await Promise.all([readFile(font_path(400)), readFile(font_path(600))])
+
 	return new ImageResponse(
 		(
 			<div
@@ -25,12 +32,31 @@ export default function Image() {
 					padding: "60px 70px",
 					background: "#131513",
 					color: "#ededed",
+					fontFamily: "DM Sans",
 				}}
 			>
 				<div style={{ display: "flex", flexDirection: "column", width: 600 }}>
-					<div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-						<div style={{ width: 18, height: 18, borderRadius: 9, background: brand_light, display: "flex" }} />
-						<div style={{ fontSize: 36, fontWeight: 600, color: "#d4d4d4", display: "flex" }}>Supalert</div>
+					<div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+						<svg width={48} height={48} viewBox="0 0 120 120" fill="none">
+							<defs>
+								<linearGradient id="logo-top" x1="25" y1="18" x2="88" y2="68" gradientUnits="userSpaceOnUse">
+									<stop offset="0%" stopColor="#3ECF8E" />
+									<stop offset="100%" stopColor="#249E6A" />
+								</linearGradient>
+								<linearGradient id="logo-bottom" x1="95" y1="102" x2="32" y2="52" gradientUnits="userSpaceOnUse">
+									<stop offset="0%" stopColor="#3ECF8E" />
+									<stop offset="100%" stopColor="#1A7D53" />
+								</linearGradient>
+								<linearGradient id="logo-fold" x1="52" y1="56" x2="68" y2="64" gradientUnits="userSpaceOnUse">
+									<stop offset="0%" stopColor="#0E4B32" stopOpacity="0.65" />
+									<stop offset="100%" stopColor="#0E4B32" stopOpacity="0" />
+								</linearGradient>
+							</defs>
+							<path d="M34 18H92L76 42H50L68 64H36L23 41Z" fill="url(#logo-top)" />
+							<path d="M86 102H28L44 78H70L52 56H84L97 79Z" fill="url(#logo-bottom)" />
+							<polygon points="52,56 61.3,56 68,64 58.7,64" fill="url(#logo-fold)" />
+						</svg>
+						<div style={{ fontSize: 38, fontWeight: 600, display: "flex" }}>Supalert</div>
 					</div>
 					<div
 						style={{
@@ -38,7 +64,7 @@ export default function Image() {
 							flexDirection: "column",
 							marginTop: 36,
 							fontSize: 66,
-							fontWeight: 700,
+							fontWeight: 600,
 							lineHeight: 1.1,
 							letterSpacing: -2,
 						}}
@@ -77,6 +103,12 @@ export default function Image() {
 				</div>
 			</div>
 		),
-		size,
+		{
+			...size,
+			fonts: [
+				{ name: "DM Sans", data: regular, weight: 400, style: "normal" },
+				{ name: "DM Sans", data: semibold, weight: 600, style: "normal" },
+			],
+		},
 	)
 }
