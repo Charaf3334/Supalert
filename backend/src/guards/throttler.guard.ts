@@ -4,13 +4,18 @@ import { getClientIp } from '../utils/client.ip'
 
 // repeat spammers get banned for 5 min, then 15 min, 1 h, 6 h and 24 h. strikes reset after 7 days without a ban
 
-const LADDER = [5, 15, 60, 360, 1440].map((m) => m * 60000)
-const MEMORY = 7 * 24 * 60 * 60000
+interface OffenderStatus
+{
+    strikes: number,
+    until: number
+}
 
 @Injectable()
 export class ThrottlerGuard_ extends ThrottlerGuard {
 
-    private offenders = new Map<string, { strikes: number, until: number }>()
+    private offenders = new Map<string, OffenderStatus>()
+    private readonly banDurations = [5, 15, 60, 360, 1440].map((m) => m * 60000)
+    private readonly strikeResetMs = 7 * 24 * 60 * 60000
 
     protected async getTracker(req: any) {
         return req.currentTracker
@@ -24,14 +29,14 @@ export class ThrottlerGuard_ extends ThrottlerGuard {
     private cleanup(now: number) {
         for (const [key, value] of this.offenders)
 		{
-            if (value.until + MEMORY < now)
+            if (value.until + this.strikeResetMs < now)
                 this.offenders.delete(key)
 		}
     }
 
     private strike(key: string, now: number) {
         const strikes = (this.offenders.get(key)?.strikes ?? 0) + 1
-        const ms = LADDER[Math.min(strikes, LADDER.length) - 1]
+        const ms = this.banDurations[Math.min(strikes, this.banDurations.length) - 1]
         this.offenders.set(key, { strikes, until: now + ms })
         return ms
     }

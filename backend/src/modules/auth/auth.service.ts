@@ -189,7 +189,7 @@ export class AuthService {
 	}
 
 	public logout(req: Request, res: Response) {
-		const token = req.cookies?.access_token
+		const token = req.token
 		const payload = req.user
 		if (token && payload?.exp)
 			this.blacklister.add(token, payload.exp)
