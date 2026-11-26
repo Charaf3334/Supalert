@@ -4,6 +4,8 @@ import { ContactService } from './contact.service'
 import type { Request, Response } from 'express'
 import { ThrottlerGuard_ } from '../../guards/throttler.guard'
 import { Throttle } from '@nestjs/throttler'
+import { OptionalGuard } from '../../guards/optionalauth.guard'
+import { ChatbotDto } from './dto/chatbot.dto'
 
 @Controller('contact')
 export class ContactController {
@@ -21,5 +23,11 @@ export class ContactController {
 	})
 	public contact(@Req() req: Request, @Res() res: Response, @Body() body: ContactDto) {
 		return this.contactService.contact(req, res, body)
+	}
+
+	@Post('/chatbot')
+	@UseGuards(OptionalGuard)
+	public chatbot(@Req() req: Request, @Res() res: Response, @Body() body: ChatbotDto) {
+		return this.contactService.chatbot(req, res, body)
 	}
 }

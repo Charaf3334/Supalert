@@ -14,7 +14,8 @@ const RequiredVariables = [
 	'SUPABASE_URL',
 	'SUPABASE_SERVICE_ROLE_KEY',
 	'RESEND_API_KEY',
-	'IMAGES_CDN_URL'
+	'IMAGES_CDN_URL',
+	'CHATBOT_API_KEY'
 ]
 
 export function validateEnv(env: Record<string, unknown>)
