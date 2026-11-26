@@ -6,6 +6,7 @@ import CallToActionSection from "@/components/CallToActionSection"
 import Animate from "@/components/Animate"
 import Globe from "@/components/Globe"
 import { IconClock } from "@tabler/icons-react"
+import AssistantChat from "@/components/AssistantChat"
 
 export const metadata = {
 	alternates: { canonical: "/" },
@@ -150,6 +151,7 @@ export default function page() {
 			<Suspense fallback={<div className="h-72 border-t border-white/10" />}>
 				<CallToActionSection />
 			</Suspense>
+			{/* <AssistantChat side="right"/> */}
 		</Animate>
 	)
 }
