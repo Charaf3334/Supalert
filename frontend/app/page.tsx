@@ -151,7 +151,7 @@ export default function page() {
 			<Suspense fallback={<div className="h-72 border-t border-white/10" />}>
 				<CallToActionSection />
 			</Suspense>
-			{/* <AssistantChat side="right"/> */}
+			<AssistantChat side="right"/>
 		</Animate>
 	)
 }

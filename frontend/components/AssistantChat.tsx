@@ -1,10 +1,11 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { Fragment, useEffect, useRef, useState } from "react"
 import gsap from "gsap"
 import { useGSAP } from "@gsap/react"
 import { IconArrowRight, IconArrowUp, IconMessageCircle, IconRobot, IconX } from "@tabler/icons-react"
 import Input from "@/components/Input"
+import { formatWaiting } from "@/lib/formatWaiting"
 
 gsap.registerPlugin(useGSAP)
 
@@ -21,14 +22,37 @@ const positions = {
 	left: "left-4 md:left-6 origin-bottom-left",
 }
 
+const urlPattern = /(https?:\/\/[^\s]+?)(?=[.,!?;:)]*(?:\s|$))/g
+
+const renderContent = (text: string) =>
+	text.split(urlPattern).map((part, i) =>
+		i % 2 === 1 ? (
+			<a key={i} href={part} target={part.startsWith("https://supalert.co") ? undefined : "_blank"} rel="noopener noreferrer" className="text-brand-light underline decoration-brand-light/30 underline-offset-2 transition-colors hover:decoration-brand-light">
+				{part.replace(/^https?:\/\//, "")}
+			</a>
+		) : (
+			<Fragment key={i}>{part}</Fragment>
+		)
+	)
+
+const hasFinePointer = () => typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches
+
 const AssistantChat = ({ side = "right" }: { side?: "left" | "right" }) => {
 	const ref = useRef<HTMLDivElement>(null)
 	const scrollRef = useRef<HTMLDivElement>(null)
+	const launcherRef = useRef<HTMLButtonElement>(null)
 	const closing = useRef<boolean>(false)
+	const launcherMounted = useRef<boolean>(false)
+	const emptyHeight = useRef<number | null>(null)
 	const [open, setOpen] = useState<boolean>(false)
 	const [messages, setMessages] = useState<Message[]>([])
 	const [input, setInput] = useState<string>("")
 	const [loading, setLoading] = useState<boolean>(false)
+
+	const focusInput = () => {
+		if (hasFinePointer())
+			ref.current?.querySelector<HTMLInputElement>('input[name="message"]')?.focus({ preventScroll: true })
+	}
 
 	useGSAP(() => {
 		if (!open)
@@ -41,6 +65,11 @@ const AssistantChat = ({ side = "right" }: { side?: "left" | "right" }) => {
 	}, { scope: ref, dependencies: [open] })
 
 	useGSAP(() => {
+		if (!launcherMounted.current)
+		{
+			launcherMounted.current = true
+			return
+		}
 		const mm = gsap.matchMedia()
 		mm.add("(prefers-reduced-motion: no-preference)", () => {
 			gsap.from("[data-launcher-icon]", { rotate: open ? 90 : -90, scale: 0.6, opacity: 0, duration: 0.25, ease: "power2.out" })
@@ -50,9 +79,14 @@ const AssistantChat = ({ side = "right" }: { side?: "left" | "right" }) => {
 	useGSAP(() => {
 		if (messages.length === 0)
 			return
-		const items = gsap.utils.selector(ref)("[data-message]")
+		const q = gsap.utils.selector(ref)
+		const items = q("[data-message]")
+		const startHeight = emptyHeight.current
+		emptyHeight.current = null
 		const mm = gsap.matchMedia()
 		mm.add("(prefers-reduced-motion: no-preference)", () => {
+			if (startHeight != null)
+				gsap.from(q("[data-panel]"), { height: startHeight, duration: 0.4, ease: "power3.out", clearProps: "height" })
 			gsap.from(items[items.length - 1], { y: 10, opacity: 0, duration: 0.35, ease: "power3.out" })
 		})
 	}, { scope: ref, dependencies: [messages.length] })
@@ -67,8 +101,15 @@ const AssistantChat = ({ side = "right" }: { side?: "left" | "right" }) => {
 	}, { scope: ref, dependencies: [loading] })
 
 	useEffect(() => {
+		if (!open)
+			return
+		scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight })
+		focusInput()
+	}, [open])
+
+	useEffect(() => {
 		scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" })
-	}, [messages, loading, open])
+	}, [messages, loading])
 
 	useEffect(() => {
 		if (!open)
@@ -77,30 +118,42 @@ const AssistantChat = ({ side = "right" }: { side?: "left" | "right" }) => {
 			if (e.key === "Escape")
 				closePanel()
 		}
+		const onPointerDown = (e: PointerEvent) => {
+			if (ref.current && !ref.current.contains(e.target as Node))
+				closePanel()
+		}
 		window.addEventListener("keydown", onKeyDown)
-		return () => window.removeEventListener("keydown", onKeyDown)
+		document.addEventListener("pointerdown", onPointerDown)
+		return () => {
+			window.removeEventListener("keydown", onKeyDown)
+			document.removeEventListener("pointerdown", onPointerDown)
+		}
 	}, [open])
 
 	const closePanel = () => {
 		if (closing.current)
 			return
+		const panel = ref.current?.querySelector("[data-panel]")
+		const hadFocus = !!panel?.contains(document.activeElement)
+		const finish = () => {
+			closing.current = false
+			setOpen(false)
+			if (hadFocus)
+				launcherRef.current?.focus({ preventScroll: true })
+		}
 		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
 		{
-			setOpen(false)
+			finish()
 			return
 		}
 		closing.current = true
-		const q = gsap.utils.selector(ref)
-		gsap.to(q("[data-panel]"), {
+		gsap.to(panel ?? [], {
 			y: 16,
 			scale: 0.97,
 			opacity: 0,
 			duration: 0.2,
 			ease: "power3.in",
-			onComplete: () => {
-				closing.current = false
-				setOpen(false)
-			},
+			onComplete: finish,
 		})
 	}
 
@@ -115,9 +168,12 @@ const AssistantChat = ({ side = "right" }: { side?: "left" | "right" }) => {
 		const content = text.trim()
 		if (!content || loading)
 			return
+		if (messages.length === 0)
+			emptyHeight.current = ref.current?.querySelector<HTMLElement>("[data-panel]")?.offsetHeight ?? null
 		setMessages((prev) => [...prev, { role: "user", content }])
 		setInput("")
 		setLoading(true)
+		focusInput()
 		let reply = "Sorry, something went wrong. Please try again."
 		try
 		{
@@ -127,9 +183,17 @@ const AssistantChat = ({ side = "right" }: { side?: "left" | "right" }) => {
 				credentials: "include",
 				body: JSON.stringify({ message: content }),
 			})
-			const data = await res.json()
-			if (data?.success)
-				reply = data.message
+			if (res.status === 429)
+			{
+				const seconds = parseInt(res.headers.get("Retry-After") ?? "", 10)
+				reply = Number.isFinite(seconds) && seconds > 0 ? `You're sending messages too quickly. Please try again in ${formatWaiting(seconds)}.` : "You're sending messages too quickly. Please try again in a few minutes."
+			}
+			else
+			{
+				const data = await res.json()
+				if (data?.success)
+					reply = data.message
+			}
 		}
 		catch
 		{
@@ -162,7 +226,7 @@ const AssistantChat = ({ side = "right" }: { side?: "left" | "right" }) => {
 							<IconX size={16} stroke={1.5} />
 						</button>
 					</div>
-					<div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+					<div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
 						{empty ? (
 							<div>
 								<h3 className="font-medium text-white">How can I help?</h3>
@@ -177,21 +241,21 @@ const AssistantChat = ({ side = "right" }: { side?: "left" | "right" }) => {
 								</div>
 							</div>
 						) : (
-							<div className="space-y-5">
+							<div aria-live="polite" className="space-y-5">
 								{messages.map((m, i) =>
 									m.role === "user" ? (
 										<div key={i} data-message className="flex justify-end">
-											<p className="max-w-[85%] rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm whitespace-pre-wrap text-white">{m.content}</p>
+											<p className="max-w-[85%] rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm wrap-break-word whitespace-pre-wrap text-white">{m.content}</p>
 										</div>
 									) : (
 										<div key={i} data-message className="flex gap-2.5">
 											<IconRobot size={16} stroke={1.5} className="mt-0.5 shrink-0 text-brand-light" />
-											<p className="text-sm leading-relaxed whitespace-pre-wrap text-neutral-300">{m.content}</p>
+											<p className="min-w-0 text-sm leading-relaxed wrap-break-word whitespace-pre-wrap text-neutral-300">{renderContent(m.content)}</p>
 										</div>
 									)
 								)}
 								{loading && (
-									<div data-typing className="flex gap-2.5">
+									<div data-typing className="flex gap-2.5" aria-label="Assistant is typing">
 										<IconRobot size={16} stroke={1.5} className="mt-0.5 shrink-0 text-brand-light" />
 										<span className="flex items-center gap-1 pt-1.5">
 											{[0, 150, 300].map((d) => (
@@ -205,7 +269,7 @@ const AssistantChat = ({ side = "right" }: { side?: "left" | "right" }) => {
 					</div>
 					<form onSubmit={onSubmit} className="flex items-center gap-2 border-t border-white/10 bg-white/2 px-4 py-3">
 						<div className="min-w-0 flex-1">
-							<Input name="message" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask a question…" maxLength={1000} />
+							<Input name="message" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask a question…" maxLength={1000} autoComplete="off" />
 						</div>
 						<button type="submit" disabled={!input.trim() || loading} aria-label="Send" className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md bg-brand text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
 							<IconArrowUp size={16} stroke={2} />
@@ -213,7 +277,7 @@ const AssistantChat = ({ side = "right" }: { side?: "left" | "right" }) => {
 					</form>
 				</div>
 			)}
-			<button onClick={togglePanel} aria-label={open ? "Close assistant" : "Open assistant"} aria-expanded={open} className={`fixed bottom-4 z-50 flex size-12 cursor-pointer items-center justify-center rounded-full bg-brand text-white shadow-lg shadow-black/40 transition-opacity hover:opacity-90 md:bottom-6 ${positions[side]}`}>
+			<button ref={launcherRef} onClick={togglePanel} aria-label={open ? "Close assistant" : "Open assistant"} aria-expanded={open} className={`fixed bottom-4 z-50 flex size-12 cursor-pointer items-center justify-center rounded-full bg-brand text-white shadow-lg shadow-black/40 transition-opacity hover:opacity-90 md:bottom-6 ${positions[side]}`}>
 				<span key={open ? "close" : "open"} data-launcher-icon className="flex">
 					{open ? <IconX size={20} stroke={1.5} /> : <IconMessageCircle size={22} stroke={1.5} />}
 				</span>

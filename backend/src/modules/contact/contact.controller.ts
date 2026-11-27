@@ -26,7 +26,14 @@ export class ContactController {
 	}
 
 	@Post('/chatbot')
-	@UseGuards(OptionalGuard)
+	@UseGuards(OptionalGuard, ThrottlerGuard_)
+	@Throttle({
+		default: {
+			limit: 15,
+			ttl: 5 * 60000,
+			blockDuration: 5 * 60000
+		}
+	})
 	public chatbot(@Req() req: Request, @Res() res: Response, @Body() body: ChatbotDto) {
 		return this.contactService.chatbot(req, res, body)
 	}

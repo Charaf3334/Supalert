@@ -8,6 +8,7 @@ interface Props
 	multiline?: boolean
 	error?: string
 	maxLength?: number
+	autoComplete?: string
 	onChange?: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void
 }
 
