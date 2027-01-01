@@ -7,6 +7,7 @@ import Animate from "@/components/Animate"
 import Globe from "@/components/Globe"
 import { IconClock } from "@tabler/icons-react"
 import AssistantChat from "@/components/AssistantChat"
+import { getUser } from "@/lib/auth"
 
 export const metadata = {
 	alternates: { canonical: "/" },
@@ -40,6 +41,11 @@ const services = [
 	{ name: "Public API", url: "https://api.example.com/health", interval: 1, checked: "Checked just now", status: "UP", ms: 87 },
 	{ name: "Checkout", url: "https://shop.example.com", interval: 5, checked: "Checked 2 min ago", status: "DOWN", ms: 1240 },
 ] as const
+
+const Assistant = async () => {
+	const user = await getUser()
+	return <AssistantChat side="right" loggedIn={!!user} />
+}
 
 export default function page() {
 	return (
@@ -151,7 +157,9 @@ export default function page() {
 			<Suspense fallback={<div className="h-72 border-t border-white/10" />}>
 				<CallToActionSection />
 			</Suspense>
-			<AssistantChat side="right"/>
+			<Suspense fallback={null}>
+				<Assistant />
+			</Suspense>
 		</Animate>
 	)
 }

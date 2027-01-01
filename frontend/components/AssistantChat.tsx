@@ -15,7 +15,16 @@ interface Message
 	content: string
 }
 
-const suggestions = ["How do I add my first monitor?", "Are my monitors up?", "How do email alerts work?"]
+const content = {
+	loggedIn: {
+		subtitle: "Ask about your monitors, alerts or settings.",
+		suggestions: ["Are my monitors up?", "How do I add a new monitor?", "How do I change my alert email?"],
+	},
+	loggedOut: {
+		subtitle: "Ask how Supalert works and what it can do.",
+		suggestions: ["What does Supalert do?", "How do email alerts work?", "How do I add my first monitor?"],
+	},
+}
 
 const positions = {
 	right: "right-4 md:right-6 origin-bottom-right",
@@ -37,7 +46,8 @@ const renderContent = (text: string) =>
 
 const hasFinePointer = () => typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches
 
-const AssistantChat = ({ side = "right" }: { side?: "left" | "right" }) => {
+const AssistantChat = ({ side = "right", loggedIn = false }: { side?: "left" | "right"; loggedIn?: boolean }) => {
+	const { subtitle, suggestions } = loggedIn ? content.loggedIn : content.loggedOut
 	const ref = useRef<HTMLDivElement>(null)
 	const scrollRef = useRef<HTMLDivElement>(null)
 	const launcherRef = useRef<HTMLButtonElement>(null)
@@ -185,8 +195,12 @@ const AssistantChat = ({ side = "right" }: { side?: "left" | "right" }) => {
 			})
 			if (res.status === 429)
 			{
+				const data = await res.json().catch(() => null)
 				const seconds = parseInt(res.headers.get("Retry-After") ?? "", 10)
-				reply = Number.isFinite(seconds) && seconds > 0 ? `You're sending messages too quickly. Please try again in ${formatWaiting(seconds)}.` : "You're sending messages too quickly. Please try again in a few minutes."
+				if (data?.success === false && data.message)
+					reply = data.message
+				else
+					reply = Number.isFinite(seconds) && seconds > 0 ? `You're sending messages too quickly. Please try again in ${formatWaiting(seconds)}.` : "You're sending messages too quickly. Please try again in a few minutes."
 			}
 			else
 			{
@@ -230,7 +244,7 @@ const AssistantChat = ({ side = "right" }: { side?: "left" | "right" }) => {
 						{empty ? (
 							<div>
 								<h3 className="font-medium text-white">How can I help?</h3>
-								<p className="mt-1 text-sm text-neutral-400">Ask about your monitors, alerts or how Supalert works.</p>
+								<p className="mt-1 text-sm text-neutral-400">{subtitle}</p>
 								<div className="mt-5 divide-y divide-white/10 overflow-hidden rounded-md border border-white/10">
 									{suggestions.map((s) => (
 										<button key={s} data-suggestion onClick={() => send(s)} className="group flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left text-sm text-neutral-300 transition-colors hover:bg-white/2 hover:text-white">
